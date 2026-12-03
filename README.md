@@ -35,6 +35,7 @@
 | [ZETIN_Sensors_Pinmap_20261128.mext](ZETIN_Sensors_Pinmap_20261128.mext) | 초음파 기본 핀을 A2·A3에서 공유값 D2·D4로 맞춘 수정본이다. 원본과 같은 확장 ID이며 실기 재확인 대상이다. |
 | [ZETIN_Servo.mext](ZETIN_Servo.mext) | 일반 위치제어형 SG90용 D9 서보 확장이다. |
 | [ZETIN_Motor_Pinmap_20261128.mext](ZETIN_Motor_Pinmap_20261128.mext) | 공유 핀맵에 맞춘 모터 확장 수정본이다. 기존 Motor 확장을 대체한다. |
+| [libraries/ZetinSensors](libraries/ZetinSensors) | 센서 3종 Arduino 라이브러리 원본(예제 6개·mBlock 블록 정의 포함). 초음파 기본 핀은 공유 핀맵 D2·D4이다. |
 | [ZETIN_Servo_Development.zip](ZETIN_Servo_Development.zip) | Arduino 라이브러리·예제·빌드 스크립트·테스트·기존 모터 원본을 포함한다. |
 
 장비 목록에 포함된 **SG90 360도 연속회전형은 각도 제어형과 다르다.** 현재 서보 확장은 일반 위치제어형용이며, 연속회전형의 방향·속도 제어는 구현 범위에 포함하지 않는다. 전면 암에 사용할 형식은 기구팀과 확인한다.
@@ -66,6 +67,7 @@
 - [장비 목록](docs/hardware.md)
 - [모터·센서·서보 핀맵](docs/pinmap.md)
 - [교육용 블록 구성과 구현 현황](docs/block-plan.md)
+- [센서 라이브러리·블록 검증 기록](docs/sensors.md)
 - [서보 설치·사용·검증 안내](docs/servo.md)
 - [교육 일정과 회차별 구성](docs/education.md)
 
