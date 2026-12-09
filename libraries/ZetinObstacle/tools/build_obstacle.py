@@ -23,7 +23,7 @@ OUT = Path(sys.argv[2])
 EID = 'ext_zetin_obstacle'
 CAT = 'cate_zetin_obstacle'
 NAME = 'ZETIN 장애물'
-VERSION = '0.1.2'
+VERSION = '0.1.3'
 COLORS = ['#E8663D', '#D45A33', '#BF4F2C']
 
 DRIVE = {'include': ['"src/ZetinMotor.h"', '"src/ZetinObstacle.h"'],
@@ -33,6 +33,9 @@ SENSE = {'include': ['"src/ZetinObstacle.h"'], 'declare': '', 'setup': ''}
 def num(v):
     return ('number', v, None)
 
+def boolean():
+    return ('boolean', None, None)
+
 def menu(default, items):
     return ('fieldMenu', default, items)
 
@@ -41,6 +44,12 @@ ARM = [('내리기', '0'), ('올리기', '1')]
 
 # (opcode, 라벨, 종류, {인자: 정의}, 코드, 섹션)
 SPECS = [
+    # 기본 '만약 < > 이(가) 참이면' 대신 쓰는 쉬운 말 블록. 줄바꿈(\n) 하나마다 입이 하나 생긴다.
+    ('zo_if', '만약 [COND] 맞으면', 'conditional',
+     {'COND': boolean()}, 'if (/*{COND}*/) {\n/*{$BRANCH1}*/\n}', SENSE),
+    ('zo_if_else', '만약 [COND] 맞으면\n아니면\n', 'conditional',
+     {'COND': boolean()},
+     'if (/*{COND}*/) {\n/*{$BRANCH1}*/\n} else {\n/*{$BRANCH2}*/\n}', SENSE),
     ('zo_detect', '앞 [CM] cm 안에 물건이 있어?', 'boolean',
      {'CM': num(15)}, 'zo_obstacleWithin(/*{CM}*/)', SENSE),
     ('zo_push', '물건 밀기 [SEC] 초 동안', 'command',
@@ -90,7 +99,11 @@ for opcode, label, kind, args, code, sec in SPECS:
     arguments, bargs = {}, []
     builder_label = label
     for key, (atype, default, items) in args.items():
-        if atype == 'number':
+        if atype == 'boolean':
+            arguments[key] = {'type': 'boolean'}
+            builder_label = builder_label.replace('[' + key + ']', '@[Boolean](boolean)')
+            bargs.append({'type': 'boolean', 'name': key})
+        elif atype == 'number':
             arguments[key] = {'type': 'number', 'defaultValue': default}
             builder_label = builder_label.replace('[' + key + ']', '@[Number](number)')
             bargs.append({'type': 'number', 'name': key, 'val': str(default)})
@@ -108,7 +121,8 @@ for opcode, label, kind, args, code, sec in SPECS:
     translation[opcode] = label
     sections = {'include': list(sec['include']), 'declare': sec['declare'], 'setup': sec['setup']}
     blocks.append({'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
-                   'gap': 12, 'arguments': arguments, 'branchCount': 0,
+                   'gap': 12, 'arguments': arguments,
+                   'branchCount': (label.count('\n') or 1) if kind == 'conditional' else 0,
                    'codes': {'arduinoc': {'code': code, 'sections': sections}}})
     backup_blocks.append({'eid': EID, 'cid': CAT, 'name': builder_label,
         'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,

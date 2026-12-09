@@ -2,9 +2,9 @@
 
 작성: 조명희 (2번 · 장애물 블록 추상화·모듈, 장애물-서보 테스트, CAD 협의, 테스트 시나리오) · 2026-12-09
 
-- 확장: [`ZETIN_Obstacle.mext`](../ZETIN_Obstacle.mext) (확장 ID `ext_zetin_obstacle`, v0.1.2)
+- 확장: [`ZETIN_Obstacle.mext`](../ZETIN_Obstacle.mext) (확장 ID `ext_zetin_obstacle`, v0.1.3)
 - 소스: [`libraries/ZetinObstacle`](../libraries/ZetinObstacle)
-- 예제: [`mission/mission3_obstacle_example.mblock`](../mission/mission3_obstacle_example.mblock), [`mission/mission3_obstacle_arm_test.mblock`](../mission/mission3_obstacle_arm_test.mblock)
+- 예제: [`mission/mission3_obstacle_example.mblock`](../mission/mission3_obstacle_example.mblock), [`mission/mission3_obstacle_arm_test.mblock`](../mission/mission3_obstacle_arm_test.mblock), [`mission/mission3_obstacle_detour_example.mblock`](../mission/mission3_obstacle_detour_example.mblock) (피해 가기만 하는 예제)
 
 ## 1. 블록 구성
 
@@ -14,6 +14,8 @@
 
 | 블록 | 하는 일 | 값 범위 (교안용) |
 | --- | --- | --- |
+| `만약 < > 맞으면` | 기본 `만약 < > 이(가) 참이면`과 같음 (쉬운 말) | 아무 조건 블록이나 넣음 |
+| `만약 < > 맞으면 / 아니면` | 기본 `만약 < > 이(가) 참이면 / 아니면`과 같음 | 아무 조건 블록이나 넣음 |
 | `앞 (15) cm 안에 물건이 있어?` | 초음파로 앞에 물건이 있는지 확인 (참/거짓) | 5~50cm 권장, 기본 15 |
 | `물건 밀기 (1) 초 동안` | 앞으로 밀고 멈춤 (밀개) | 0~10초, 기본 1 |
 | `팔로 물건 치우기` | 멈춤 → 팔 내리기 → 올리기 | — |

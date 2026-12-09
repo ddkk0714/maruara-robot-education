@@ -2,6 +2,74 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
+    "name": "만약 @[Boolean](boolean) 맞으면",
+    "opcode": "zo_if",
+    "blockType": "conditional",
+    "checkboxInFlyout": false,
+    "gap": 12,
+    "disableOnline": false,
+    "disableOffline": false,
+    "generatorCode": false,
+    "blockState": "complete",
+    "handler": {
+      "onRun": "(args, app, device, block) => {}"
+    },
+    "codes": {
+      "arduinoc": {
+        "include": [
+          "\"src/ZetinObstacle.h\""
+        ],
+        "declare": "",
+        "setup": "",
+        "lib": "",
+        "code": "if (/*{COND}*/) {\n/*{$BRANCH1}*/\n}",
+        "_loop": ""
+      }
+    },
+    "args": [
+      {
+        "type": "boolean",
+        "name": "COND"
+      }
+    ]
+  },
+  {
+    "eid": "ext_zetin_obstacle",
+    "cid": "cate_zetin_obstacle",
+    "name": "만약 @[Boolean](boolean) 맞으면\n아니면\n",
+    "opcode": "zo_if_else",
+    "blockType": "conditional",
+    "checkboxInFlyout": false,
+    "gap": 12,
+    "disableOnline": false,
+    "disableOffline": false,
+    "generatorCode": false,
+    "blockState": "complete",
+    "handler": {
+      "onRun": "(args, app, device, block) => {}"
+    },
+    "codes": {
+      "arduinoc": {
+        "include": [
+          "\"src/ZetinObstacle.h\""
+        ],
+        "declare": "",
+        "setup": "",
+        "lib": "",
+        "code": "if (/*{COND}*/) {\n/*{$BRANCH1}*/\n} else {\n/*{$BRANCH2}*/\n}",
+        "_loop": ""
+      }
+    },
+    "args": [
+      {
+        "type": "boolean",
+        "name": "COND"
+      }
+    ]
+  },
+  {
+    "eid": "ext_zetin_obstacle",
+    "cid": "cate_zetin_obstacle",
     "name": "앞 @[Number](number) cm 안에 물건이 있어?",
     "opcode": "zo_detect",
     "blockType": "boolean",
