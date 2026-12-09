@@ -23,7 +23,7 @@ OUT = Path(sys.argv[2])
 EID = 'ext_zetin_obstacle'
 CAT = 'cate_zetin_obstacle'
 NAME = 'ZETIN 장애물'
-VERSION = '0.1.1'
+VERSION = '0.1.2'
 COLORS = ['#E8663D', '#D45A33', '#BF4F2C']
 
 DRIVE = {'include': ['"src/ZetinMotor.h"', '"src/ZetinObstacle.h"'],
@@ -49,7 +49,7 @@ SPECS = [
      {}, 'zo_armSweep(drive);', DRIVE),
     ('zo_arm', '팔 [POS]', 'command',
      {'POS': menu('0', ARM)}, 'zo_arm(drive, /*{POS}*/);', DRIVE),
-    ('zo_detour', '[DIR] 쪽으로 비켜 가기', 'command',
+    ('zo_detour', '[DIR] 쪽으로 피해 가기', 'command',
      {'DIR': menu('0', DIRS)}, 'zo_detour(drive, /*{DIR}*/);', DRIVE),
     ('zo_find_line', '검은 선 나올 때까지 앞으로 가기 (최대 [SEC] 초)', 'command',
      {'SEC': num(3)}, 'zo_findLine(drive, /*{SEC}*/);', DRIVE),
@@ -57,7 +57,7 @@ SPECS = [
      {'CM': num(20), 'SEC': num(5)}, 'zo_waitUntilClear(drive, /*{CM}*/, /*{SEC}*/);', DRIVE),
     ('zo_set_arm', '⚙ 팔 각도 정하기: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
      {'HOME': num(90), 'SWEEP': num(170)}, 'zo_setArm(/*{HOME}*/, /*{SWEEP}*/);', SENSE),
-    ('zo_set_detour', '⚙ 비켜 가기 시간 정하기: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
+    ('zo_set_detour', '⚙ 피해 가기 시간 정하기: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
      {'TURN': num(0.4), 'SIDE': num(0.8), 'PASS': num(1.2)},
      'zo_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);', SENSE),
     ('zo_set_speed', '⚙ 빠르기 정하기: 돌 때 [TURN] %, 갈 때 [FWD] %', 'command',
@@ -83,7 +83,7 @@ files['ZetinObstacle.h'] = ROOT / 'src/ZetinObstacle.h'
 sources = [{'filename': 'src/' + k, 'code': files[k].read_text()} for k in sorted(files)]
 
 translation = {EID: NAME, 'extensionName': NAME,
-               'extensionDescription': '3회차 장애물 미션: 물건 찾기·밀기·팔로 치우기·비켜 가기 (업로드 모드)',
+               'extensionDescription': '3회차 장애물 미션: 물건 찾기·밀기·팔로 치우기·피해 가기 (업로드 모드)',
                CAT: NAME}
 blocks, backup_blocks, menus = [], [], {}
 for opcode, label, kind, args, code, sec in SPECS:

@@ -149,7 +149,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "@[Dropdown](fieldMenu) 쪽으로 비켜 가기",
+    "name": "@[Dropdown](fieldMenu) 쪽으로 피해 가기",
     "opcode": "zo_detour",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -312,7 +312,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "⚙ 비켜 가기 시간 정하기: 돌기 @[Number](number) 초, 옆으로 @[Number](number) 초, 지나가기 @[Number](number) 초",
+    "name": "⚙ 피해 가기 시간 정하기: 돌기 @[Number](number) 초, 옆으로 @[Number](number) 초, 지나가기 @[Number](number) 초",
     "opcode": "zo_set_detour",
     "blockType": "command",
     "checkboxInFlyout": false,
