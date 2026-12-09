@@ -2,7 +2,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "앞 @[Number](number) cm 안에 장애물이 있나?",
+    "name": "앞 @[Number](number) cm 안에 물건이 있어?",
     "opcode": "zo_detect",
     "blockType": "boolean",
     "checkboxInFlyout": false,
@@ -37,7 +37,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "장애물 밀어내기 @[Number](number) 초",
+    "name": "물건 밀기 @[Number](number) 초 동안",
     "opcode": "zo_push",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -73,7 +73,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "로봇 팔로 장애물 치우기",
+    "name": "팔로 물건 치우기",
     "opcode": "zo_arm_sweep",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -103,7 +103,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "로봇 팔 @[Dropdown](fieldMenu)",
+    "name": "팔 @[Dropdown](fieldMenu)",
     "opcode": "zo_arm",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -149,7 +149,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "장애물을 @[Dropdown](fieldMenu) 쪽으로 피해 가기",
+    "name": "@[Dropdown](fieldMenu) 쪽으로 비켜 가기",
     "opcode": "zo_detour",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -195,7 +195,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "검은 선 찾을 때까지 앞으로 (최대 @[Number](number) 초)",
+    "name": "검은 선 나올 때까지 앞으로 가기 (최대 @[Number](number) 초)",
     "opcode": "zo_find_line",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -231,7 +231,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "장애물이 @[Number](number) cm 밖으로 사라질 때까지 기다리기 (최대 @[Number](number) 초)",
+    "name": "물건이 @[Number](number) cm보다 멀어질 때까지 기다리기 (최대 @[Number](number) 초)",
     "opcode": "zo_wait_clear",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -272,7 +272,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "⚙ 로봇 팔 각도: 기본 @[Number](number) 도, 치우기 @[Number](number) 도",
+    "name": "⚙ 팔 각도 정하기: 처음 @[Number](number) 도, 치울 때 @[Number](number) 도",
     "opcode": "zo_set_arm",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -312,7 +312,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "⚙ 피해 가기 시간: 돌기 @[Number](number) 초, 비키기 @[Number](number) 초, 지나가기 @[Number](number) 초",
+    "name": "⚙ 비켜 가기 시간 정하기: 돌기 @[Number](number) 초, 옆으로 @[Number](number) 초, 지나가기 @[Number](number) 초",
     "opcode": "zo_set_detour",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -357,7 +357,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "⚙ 장애물 동작 속도: 돌기 @[Number](number) %, 직진 @[Number](number) %",
+    "name": "⚙ 빠르기 정하기: 돌 때 @[Number](number) %, 갈 때 @[Number](number) %",
     "opcode": "zo_set_speed",
     "blockType": "command",
     "checkboxInFlyout": false,
@@ -397,7 +397,7 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
-    "name": "⚙ 검은 선 기준값 @[Number](number)",
+    "name": "⚙ 검은 선 기준 숫자 @[Number](number)",
     "opcode": "zo_set_line",
     "blockType": "command",
     "checkboxInFlyout": false,
