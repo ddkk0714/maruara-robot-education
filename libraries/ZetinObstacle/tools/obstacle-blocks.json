@@ -263,6 +263,36 @@
   {
     "eid": "ext_zetin_obstacle",
     "cid": "cate_zetin_obstacle",
+    "name": "검은 선 따라가기",
+    "opcode": "zo_follow_line",
+    "blockType": "command",
+    "checkboxInFlyout": false,
+    "gap": 12,
+    "disableOnline": false,
+    "disableOffline": false,
+    "generatorCode": false,
+    "blockState": "complete",
+    "handler": {
+      "onRun": "(args, app, device, block) => {}"
+    },
+    "codes": {
+      "arduinoc": {
+        "include": [
+          "\"src/ZetinMotor.h\"",
+          "\"src/ZetinObstacle.h\""
+        ],
+        "declare": "ZetinDrive drive;",
+        "setup": "drive.begin();",
+        "lib": "",
+        "code": "zo_followLine(drive);",
+        "_loop": ""
+      }
+    },
+    "args": []
+  },
+  {
+    "eid": "ext_zetin_obstacle",
+    "cid": "cate_zetin_obstacle",
     "name": "검은 선 나올 때까지 앞으로 가기 (최대 @[Number](number) 초)",
     "opcode": "zo_find_line",
     "blockType": "command",

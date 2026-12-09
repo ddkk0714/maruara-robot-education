@@ -23,7 +23,7 @@ OUT = Path(sys.argv[2])
 EID = 'ext_zetin_obstacle'
 CAT = 'cate_zetin_obstacle'
 NAME = 'ZETIN 장애물'
-VERSION = '0.1.3'
+VERSION = '0.1.4'
 COLORS = ['#E8663D', '#D45A33', '#BF4F2C']
 
 DRIVE = {'include': ['"src/ZetinMotor.h"', '"src/ZetinObstacle.h"'],
@@ -60,6 +60,8 @@ SPECS = [
      {'POS': menu('0', ARM)}, 'zo_arm(drive, /*{POS}*/);', DRIVE),
     ('zo_detour', '[DIR] 쪽으로 피해 가기', 'command',
      {'DIR': menu('0', DIRS)}, 'zo_detour(drive, /*{DIR}*/);', DRIVE),
+    ('zo_follow_line', '검은 선 따라가기', 'command',
+     {}, 'zo_followLine(drive);', DRIVE),
     ('zo_find_line', '검은 선 나올 때까지 앞으로 가기 (최대 [SEC] 초)', 'command',
      {'SEC': num(3)}, 'zo_findLine(drive, /*{SEC}*/);', DRIVE),
     ('zo_wait_clear', '물건이 [CM] cm보다 멀어질 때까지 기다리기 (최대 [SEC] 초)', 'command',

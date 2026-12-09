@@ -148,6 +148,17 @@ inline int zo_findLine(ZetinDrive& drive, float maxSec) {
   return found;
 }
 
+// [검은 선 따라가기] — 한 번 부를 때마다 바퀴 방향만 정한다 (멈춰서 기다리지 않음).
+// 두 IR 센서 사이에 검은 선이 오는 방식: 왼쪽 센서가 선을 밟으면 왼쪽으로,
+// 오른쪽 센서가 밟으면 오른쪽으로 돌고, 아무것도 안 밟았거나 둘 다 밟으면 앞으로.
+inline void zo_followLine(ZetinDrive& drive) {
+  int sp = zo_clampPct(zo_cfg().driveSpeed);
+  bool left = zs_irIsBlack(0), right = zs_irIsBlack(1);
+  if (left && !right)      drive.setMotors(sp / 2, sp);   // 왼쪽으로
+  else if (right && !left) drive.setMotors(sp, sp / 2);   // 오른쪽으로
+  else                     drive.forward(sp);
+}
+
 // [장애물 (오른쪽/왼쪽)으로 피해 가기]
 // 옆으로 비키기 → 장애물 옆 지나가기 → 다시 선 쪽으로 → 선 찾기 → 선 방향으로 돌기
 inline int zo_detour(ZetinDrive& drive, int dir) {

@@ -2,7 +2,7 @@
 
 작성: 조명희 (2번 · 장애물 블록 추상화·모듈, 장애물-서보 테스트, CAD 협의, 테스트 시나리오) · 2026-12-09
 
-- 확장: [`ZETIN_Obstacle.mext`](../ZETIN_Obstacle.mext) (확장 ID `ext_zetin_obstacle`, v0.1.3)
+- 확장: [`ZETIN_Obstacle.mext`](../ZETIN_Obstacle.mext) (확장 ID `ext_zetin_obstacle`, v0.1.4)
 - 소스: [`libraries/ZetinObstacle`](../libraries/ZetinObstacle)
 - 예제: [`mission/mission3_obstacle_example.mblock`](../mission/mission3_obstacle_example.mblock), [`mission/mission3_obstacle_arm_test.mblock`](../mission/mission3_obstacle_arm_test.mblock), [`mission/mission3_obstacle_detour_example.mblock`](../mission/mission3_obstacle_detour_example.mblock) (피해 가기만 하는 예제)
 
@@ -21,6 +21,7 @@
 | `팔로 물건 치우기` | 멈춤 → 팔 내리기 → 올리기 | — |
 | `팔 [내리기/올리기]` | 팔 하나만 움직이기 (멈춘 뒤) | — |
 | `[오른쪽/왼쪽] 쪽으로 피해 가기` | 옆으로 비키기 → 지나가기 → 선 찾기 → 방향 맞추기 | — |
+| `검은 선 따라가기` | 반복 안에 넣으면 선을 따라 감 (두 IR 사이에 선이 오는 방식, 기다리지 않음) | — |
 | `검은 선 나올 때까지 앞으로 가기 (최대 (3) 초)` | 선으로 돌아가는 모듈 | 0~10초 |
 | `물건이 (20) cm보다 멀어질 때까지 기다리기 (최대 (5) 초)` | 멈춘 채 기다리기 | 0~30초 |
 | ⚙ `팔 각도 정하기: 처음 (90) 도, 치울 때 (170) 도` | 팔 각도 (멘토 설정) | 0~180도 |

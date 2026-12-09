@@ -32,6 +32,12 @@ int main(){
   reset(); g_lineAt = g_ms+500; t=g_ms; int f=zo_findLine(drive,3);
   CHECK(f==1 && g_ms-t>=500 && g_ms-t<600 && g_log.back()=="stop", "선 찾기: 0.5초 뒤 선 발견 → 멈춤");
   reset(); t=g_ms; f=zo_findLine(drive,2); CHECK(f==0 && g_ms-t>=2000 && g_ms-t<2100, "선 찾기: 못 찾으면 최대 시간 후 멈춤(무한 대기 없음)");
+  // 검은 선 따라가기 (A0=왼쪽, 800=검정, 30=흰색)
+  reset(); zo_followLine(drive); CHECK(joined()=="fwd30 ", "선 따라가기: 둘 다 흰색 → 앞으로");
+  reset(); g_analog[A0]=800; zo_followLine(drive); CHECK(joined()=="M15,30 ", "선 따라가기: 왼쪽이 검정 → 왼쪽으로");
+  reset(); g_analog[A1]=800; zo_followLine(drive); CHECK(joined()=="M30,15 ", "선 따라가기: 오른쪽이 검정 → 오른쪽으로");
+  reset(); g_analog[A0]=800; g_analog[A1]=800; zo_followLine(drive); CHECK(joined()=="fwd30 ", "선 따라가기: 둘 다 검정 → 앞으로");
+  reset(); unsigned long t0=g_ms; zo_followLine(drive); CHECK(g_ms==t0, "선 따라가기: 기다리지 않음(반복 안에서 감지가 늦지 않음)");
   // 피해 가기
   reset(); g_lineAt = g_ms + 400+800+400+1200+400+300; zo_detour(drive, ZO_RIGHT);
   CHECK(joined()=="stop R45 stop fwd30 stop L45 stop fwd30 stop L45 stop fwd30 stop R45 stop stop ", "피해 가기(오른쪽): 오른쪽→직진→왼쪽→지나가기→왼쪽→선 찾기→오른쪽 정렬");
