@@ -11,6 +11,7 @@
 | ZETIN Motor | 좌우 모터·정지 블록 제작 | 첨부 원본의 기본 핀맵은 이전 제안값이다. 공유 핀맵 수정본을 별도로 제공한다. |
 | ZETIN Servo | 구현 및 패키지 제작 | D9 초기화·각도 제한·복귀·초기화 여부 블록을 제공한다. 로컬 검사는 통과했으며 mBlock 앱·UNO 실기 검증은 남아 있다. |
 | ZETIN 장애물 | 블록 11개 제작, mBlock 설치·코드 생성 확인 | 밀어내기·로봇 팔·피해 가기를 블록 1개씩으로 추상화했다. 팔 블록은 모터를 먼저 멈춘다. 실기 업로드·서보 동작은 [테스트 시나리오](docs/obstacle.md#3-테스트-시나리오)로 진행 예정이다. |
+| ZETIN 로봇 v2 (확장 1개) | 실물 일부 확인 (12/21) | v1 확장 5개를 하나로 합친 [zetin_v2/](zetin_v2). v2.1.1에서 주행 중 거리 오감지 버그 수정·팔 천천히 움직이기. [개발 로그 12/21](docs/devlog/2026-12-21.md) |
 | 전체 미션 | 정답 코드 작성 | [mission/](mission)에 mBlock·Arduino 코드를 둔다. UNO 컴파일은 통과했고 실제 주행 테스트가 남아 있다. |
 
 센서 실기 결과는 팀 공유 내용이며, 서보의 로컬 검사는 실제 UNO 업로드나 서보 동작을 대신하지 않는다.
@@ -37,6 +38,8 @@
 | [ZETIN_Servo.mext](ZETIN_Servo.mext) | 일반 위치제어형 SG90용 D9 서보 확장이다. |
 | [ZETIN_Obstacle.mext](ZETIN_Obstacle.mext) | 3회차 장애물 미션 블록(감지·밀어내기·로봇 팔·피해 가기·선 찾기). 센서·모터·서보 소스를 함께 담고 있어 이것만 설치해도 동작한다. 소스는 [libraries/ZetinObstacle](libraries/ZetinObstacle). |
 | [ZETIN_Motor_Pinmap_20261128.mext](ZETIN_Motor_Pinmap_20261128.mext) | 공유 핀맵에 맞춘 모터 확장 수정본이다. 기존 Motor 확장을 대체한다. |
+| [zetin_v2/](zetin_v2) | **v2**: 확장 `ZETIN_Robot.mext` 하나(블록 34개)·헤더 `ZetinRobot.h` 하나·mBlock 예제 8개·Arduino 예제 7개. v1 확장과 섞어 쓰지 않는다. |
+| [docs/devlog/](docs/devlog) | 날짜별 개발 로그 (테스트 방법·결과·원인·수정) |
 | [mission/](mission) | 전체 미션(라인트레이싱·신호등·장애물) 정답 코드. mBlock 프로젝트와 Arduino IDE 백업 코드. UNO 컴파일 통과, 실제 주행은 미검증이다. |
 | [libraries/ZetinSensors](libraries/ZetinSensors) | 센서 3종 Arduino 라이브러리 원본(예제 6개·mBlock 블록 정의 포함). 초음파 기본 핀은 공유 핀맵 D2·D4이다. |
 | [ZETIN_Servo_Development.zip](ZETIN_Servo_Development.zip) | Arduino 라이브러리·예제·빌드 스크립트·테스트·기존 모터 원본을 포함한다. |
