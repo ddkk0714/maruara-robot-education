@@ -1,0 +1,200 @@
+[
+  {
+    "opcode": "zr_set_wheels",
+    "label": "⚙ 바퀴 설정: 좌우 [SWAP], 왼쪽 방향 [INVL], 오른쪽 방향 [INVR]",
+    "type": "command",
+    "code": "zr_setWheelConfig(/*{SWAP}*/, /*{INVL}*/, /*{INVR}*/);"
+  },
+  {
+    "opcode": "zr_set_trim",
+    "label": "⚙ 직진 맞추기: 왼쪽 바퀴 [L] %, 오른쪽 바퀴 [R] %",
+    "type": "command",
+    "code": "zr_setTrim(/*{L}*/, /*{R}*/);"
+  },
+  {
+    "opcode": "zr_set_line",
+    "label": "⚙ 검은 선 기준 숫자 [VAL]",
+    "type": "command",
+    "code": "zr_setLineThreshold(/*{VAL}*/);"
+  },
+  {
+    "opcode": "zr_set_line_speed",
+    "label": "⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %",
+    "type": "command",
+    "code": "zr_setLineSpeed(/*{GO}*/, /*{TURN}*/);"
+  },
+  {
+    "opcode": "zr_set_ir_range",
+    "label": "⚙ IR 범위: 왼쪽 흰 [WL] 검 [BL], 오른쪽 흰 [WR] 검 [BR]",
+    "type": "command",
+    "code": "zr_setIrRange(/*{WL}*/, /*{BL}*/, /*{WR}*/, /*{BR}*/);"
+  },
+  {
+    "opcode": "zr_set_smooth",
+    "label": "⚙ 부드럽게 따라가기: 기본 [BASE] %, 꺾는 세기 [GAIN] %",
+    "type": "command",
+    "code": "zr_setSmooth(/*{BASE}*/, /*{GAIN}*/);"
+  },
+  {
+    "opcode": "zr_set_arm",
+    "label": "⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도",
+    "type": "command",
+    "code": "zr_setArm(/*{HOME}*/, /*{SWEEP}*/);"
+  },
+  {
+    "opcode": "zr_set_detour",
+    "label": "⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초",
+    "type": "command",
+    "code": "zr_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);"
+  },
+  {
+    "opcode": "zr_set_obstacle_speed",
+    "label": "⚙ 장애물 빠르기: 돌 때 [SPIN] %, 갈 때 [GO] %",
+    "type": "command",
+    "code": "zr_setObstacleSpeed(/*{SPIN}*/, /*{GO}*/);"
+  },
+  {
+    "opcode": "zr_wait_start",
+    "label": "출발 신호 기다리기: [MODE] 대면 [SEC] 초 뒤 출발",
+    "type": "command",
+    "code": "zr_waitStart(/*{MODE}*/, /*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_drive",
+    "label": "로봇 [DIR] [PCT] %",
+    "type": "command",
+    "code": "zr_drive(/*{DIR}*/, /*{PCT}*/);"
+  },
+  {
+    "opcode": "zr_drive_for",
+    "label": "로봇 [DIR] [PCT] % 로 [SEC] 초 움직이기",
+    "type": "command",
+    "code": "zr_driveFor(/*{DIR}*/, /*{PCT}*/, /*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_wheel",
+    "label": "[SIDE] 바퀴 [DIR] [PCT] %",
+    "type": "command",
+    "code": "zr_wheel(/*{SIDE}*/, /*{DIR}*/, /*{PCT}*/);"
+  },
+  {
+    "opcode": "zr_stop",
+    "label": "로봇 멈추기",
+    "type": "command",
+    "code": "zr_stop();"
+  },
+  {
+    "opcode": "zr_ir_value",
+    "label": "[SIDE] IR 센서 숫자",
+    "type": "number",
+    "code": "zr_irValue(/*{SIDE}*/)"
+  },
+  {
+    "opcode": "zr_sees_line",
+    "label": "[SIDE] 센서에 검은 선이 보여?",
+    "type": "boolean",
+    "code": "zr_seesLine(/*{SIDE}*/)"
+  },
+  {
+    "opcode": "zr_blackness",
+    "label": "[SIDE] 센서 검은 정도 (0~100)",
+    "type": "number",
+    "code": "zr_blackness(/*{SIDE}*/)"
+  },
+  {
+    "opcode": "zr_distance",
+    "label": "앞 물건까지 거리 (cm)",
+    "type": "number",
+    "code": "zr_distance()"
+  },
+  {
+    "opcode": "zr_obstacle",
+    "label": "앞 [CM] cm 안에 물건이 있어?",
+    "type": "boolean",
+    "code": "zr_obstacleWithin(/*{CM}*/)"
+  },
+  {
+    "opcode": "zr_light_is",
+    "label": "신호등이 [LIGHT] 이야?",
+    "type": "boolean",
+    "code": "zr_colorIs(/*{LIGHT}*/)"
+  },
+  {
+    "opcode": "zr_color_code",
+    "label": "보이는 색 번호 (0 없음 1 빨강 2 초록 3 파랑)",
+    "type": "number",
+    "code": "zr_colorCode()"
+  },
+  {
+    "opcode": "zr_follow_line",
+    "label": "검은 선 따라가기",
+    "type": "command",
+    "code": "zr_followLine();"
+  },
+  {
+    "opcode": "zr_follow_smooth",
+    "label": "검은 선 부드럽게 따라가기",
+    "type": "command",
+    "code": "zr_followLineSmooth();"
+  },
+  {
+    "opcode": "zr_move",
+    "label": "로봇 [MOVE]",
+    "type": "command",
+    "code": "zr_move(/*{MOVE}*/);"
+  },
+  {
+    "opcode": "zr_find_line",
+    "label": "검은 선 나올 때까지 앞으로 가기 (최대 [SEC] 초)",
+    "type": "command",
+    "code": "zr_findLine(/*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_wait_red",
+    "label": "빨간 불이면 초록 불 나올 때까지 기다리기 (최대 [SEC] 초)",
+    "type": "command",
+    "code": "zr_waitRedLight(/*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_arm_sweep",
+    "label": "팔로 물건 치우기",
+    "type": "command",
+    "code": "zr_armSweep();"
+  },
+  {
+    "opcode": "zr_arm",
+    "label": "팔 [POS]",
+    "type": "command",
+    "code": "zr_arm(/*{POS}*/);"
+  },
+  {
+    "opcode": "zr_arm_angle",
+    "label": "팔 [ANGLE] 도로 움직이기",
+    "type": "command",
+    "code": "zr_armAngle(/*{ANGLE}*/);"
+  },
+  {
+    "opcode": "zr_wait_clear",
+    "label": "물건이 [CM] cm보다 멀어질 때까지 기다리기 (최대 [SEC] 초)",
+    "type": "command",
+    "code": "zr_waitClear(/*{CM}*/, /*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_push",
+    "label": "물건 밀기 [SEC] 초 동안",
+    "type": "command",
+    "code": "zr_push(/*{SEC}*/);"
+  },
+  {
+    "opcode": "zr_detour",
+    "label": "[DIR] 으로 피해 가기",
+    "type": "command",
+    "code": "zr_detour(/*{DIR}*/);"
+  },
+  {
+    "opcode": "zr_print",
+    "label": "센서 값 시리얼 모니터로 보내기",
+    "type": "command",
+    "code": "zr_printSensors();"
+  }
+]
