@@ -32,7 +32,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-#define ZETIN_ROBOT_VERSION "2.1.0"
+#define ZETIN_ROBOT_VERSION "2.1.1"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -157,6 +157,7 @@ struct ZrConfig {
   int armHome = 90;          // 처음 각도
   int armSweep = 170;        // 치울 때 각도
   int armMoveMs = 700;       // 팔이 움직이는 데 기다리는 시간
+  int armStepMs = 10;        // 팔이 1도 움직이는 데 쓰는 시간(ms). 클수록 천천히, 0이면 한 번에
 };
 
 inline ZrConfig& zr_cfg() {
@@ -313,9 +314,12 @@ inline int zr_distanceRaw() {
 // 앞 물건까지 거리(cm). 최근 3번의 중간값. 25ms 안에 다시 부르면 이전 값.
 inline int zr_distance() {
   ZrSonar& s = zr_sonar();
-  if (s.has && millis() - s.lastMs < 25) return s.filtered;
+  unsigned long age = millis() - s.lastMs;
+  if (s.has && age < 25) return s.filtered;
   int v = zr_distanceRaw();
-  if (!s.has) { s.buf[0] = s.buf[1] = s.buf[2] = v; s.has = true; }
+  // 마지막으로 잰 지 0.1초가 넘었으면 예전 값은 버린다.
+  // (출발 신호의 손, 팔·피해 가기 동안의 값이 남아 출발하자마자 "물건 있음"이 되던 문제)
+  if (!s.has || age > 100) { s.buf[0] = s.buf[1] = s.buf[2] = v; s.has = true; }
   else s.buf[s.idx] = v;
   s.idx = (s.idx + 1) % 3;
   s.filtered = zr_median3(s.buf[0], s.buf[1], s.buf[2]);
@@ -470,12 +474,26 @@ inline void zr_servoWrite(int angle) {
 
 // 팔을 (도)로 움직인다. 바퀴가 돌고 있으면 먼저 세우고 0.1초 기다린다.
 // 팔이 다 움직일 때까지 기다린다 (같은 각도면 바로 끝).
+// 팔 빠르기(armStepMs)가 0보다 크면 1도씩 천천히 움직인다.
+// 처음 한 번(현재 각도를 모를 때)은 바로 그 각도로 보내고 armMoveMs만큼 기다린다.
 inline void zr_armAngle(int angle) {
   angle = zr_clamp(angle, 0, 180);
   if (zr_moving()) { zr_stop(); zr_waitMs(100); }
-  bool same = (zr_servoAngle() == angle);
-  zr_servoWrite(angle);
-  if (!same) zr_waitMs((unsigned long)zr_cfg().armMoveMs);
+  int cur = zr_servoAngle();
+  if (cur == angle) return;
+  int stepMs = zr_cfg().armStepMs;
+  if (cur < 0 || stepMs <= 0) {
+    zr_servoWrite(angle);
+    zr_waitMs((unsigned long)zr_cfg().armMoveMs);
+    return;
+  }
+  int dir = angle > cur ? 1 : -1;
+  while (cur != angle) {
+    cur += dir;
+    zr_servoWrite(cur);
+    zr_waitMs((unsigned long)stepMs);
+  }
+  zr_waitMs(100);   // 마지막 자리 잡기
 }
 
 // 팔 [올리기(처음 각도)/내리기(치울 때 각도)]
@@ -487,6 +505,11 @@ inline void zr_arm(int pos) {
 inline void zr_armSweep() {
   zr_arm(ZR_ARM_SWEEP);
   zr_arm(ZR_ARM_HOME);
+}
+
+// ⚙ 팔 빠르기: 1도에 (ms). 0이면 한 번에, 최대 50
+inline void zr_setArmSpeed(int msPerDeg) {
+  zr_cfg().armStepMs = zr_clamp(msPerDeg, 0, 50);
 }
 
 inline void zr_setArm(int home, int sweep) {

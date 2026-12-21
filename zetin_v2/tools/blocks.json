@@ -42,6 +42,12 @@
     "code": "zr_setArm(/*{HOME}*/, /*{SWEEP}*/);"
   },
   {
+    "opcode": "zr_set_arm_speed",
+    "label": "⚙ 팔 빠르기: 1도에 [MS] 밀리초 (클수록 천천히)",
+    "type": "command",
+    "code": "zr_setArmSpeed(/*{MS}*/);"
+  },
+  {
     "opcode": "zr_set_detour",
     "label": "⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초",
     "type": "command",

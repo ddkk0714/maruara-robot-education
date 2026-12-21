@@ -27,7 +27,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.1.0'
+VERSION = '2.1.1'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -75,6 +75,8 @@ SPECS = [
      {'BASE': num(30), 'GAIN': num(20)}, 'zr_setSmooth(/*{BASE}*/, /*{GAIN}*/);', SEC),
     ('zr_set_arm', '⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
      {'HOME': num(90), 'SWEEP': num(170)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);', SEC),
+    ('zr_set_arm_speed', '⚙ 팔 빠르기: 1도에 [MS] 밀리초 (클수록 천천히)', 'command',
+     {'MS': num(10)}, 'zr_setArmSpeed(/*{MS}*/);', SEC),
     ('zr_set_detour', '⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
      {'TURN': num(0.4), 'SIDE': num(0.8), 'PASS': num(1.2)},
      'zr_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);', SEC),

@@ -3,13 +3,23 @@
 v1(확장 5개, `ZETIN_*.mext`)에서 겪은 문제를 바탕으로 처음부터 다시 만든 버전이에요.
 v1 파일은 그대로 두었어요. **v1과 v2를 섞어 쓰지 마세요.**
 
+## v2.1.1 (12/21, 조명희)
+
+- **거리 필터 버그 수정**: `zr_distance()`가 오래된 값을 버리지 않아서, 출발 신호(손 5cm)의 3~4cm 값이 남아
+  출발하자마자 "물건 있음" → 정지 → 팔이 되던 문제. 마지막으로 잰 지 0.1초가 넘으면 버퍼를 새 값으로 채운다.
+  (수정 전 기록된 6번 주행 모두 출발 3~9ms 만에 잘못 감지 → 수정 후 물건 앞 약 14cm에서 정지 + 팔 동작 확인)
+- **팔을 천천히**: 1도씩 움직인다. 기본 1도에 10ms (90→170도 약 0.8초). 새 블록 **⚙ 팔 빠르기: 1도에 [MS] 밀리초**
+  (0이면 예전처럼 한 번에, 최대 50). Arduino IDE는 `zr_setArmSpeed(ms)`.
+- 진단 예제 추가: `06_ObstacleDiag` (주행 → 15cm 감지 → 정지 → 팔, 거리·5V 기록), `07_SonarLive` (초음파 실시간)
+- 다른 노트북에서는 확장 관리에서 ZETIN 로봇을 지우고 새 `ZETIN_Robot.mext`를 깐 뒤 mBlock을 다시 켜야 새 블록이 보여요.
+
 ## 폴더
 
 | 경로 | 내용 |
 |---|---|
-| `ZETIN_Robot.mext` | mBlock 확장 **하나** (v2.1.0, 블록 33개). 이것만 깔면 돼요 |
+| `ZETIN_Robot.mext` | mBlock 확장 **하나** (v2.1.1, 블록 34개). 이것만 깔면 돼요 |
 | `mblock/` | mBlock 예제 8개 |
-| `ZetinRobot/` | Arduino IDE 라이브러리 (`src/ZetinRobot.h` 하나) + 예제 5개 |
+| `ZetinRobot/` | Arduino IDE 라이브러리 (`src/ZetinRobot.h` 하나) + 예제 7개 (06·07은 진단용) |
 | `tools/build_mext.py` | 헤더를 고친 뒤 확장 다시 만들기 |
 | `tools/make_examples.py` | mBlock 예제 다시 만들기 |
 | `tools/blocks.json` | 블록 목록 (라벨 → C 코드) |
