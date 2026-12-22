@@ -35,7 +35,7 @@
 #include <avr/eeprom.h>
 #endif
 
-#define ZETIN_ROBOT_VERSION "2.4.0"
+#define ZETIN_ROBOT_VERSION "2.7.2"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -124,9 +124,17 @@
 // ======================= 공통 =======================
 inline int zr_clamp(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+// 로봇 화면을 쓰는 프로그램이면 기다리는 동안에도 값을 보낸다
+inline void zr_sendScreen();
+inline bool& zr_screenOn() {
+  static bool on = false;
+  return on;
+}
+inline void zr_idle() { if (zr_screenOn()) zr_sendScreen(); }
+
 inline void zr_waitMs(unsigned long ms) {
   unsigned long t0 = millis();
-  while (millis() - t0 < ms) {}
+  while (millis() - t0 < ms) zr_idle();
 }
 
 inline unsigned long zr_secToMs(float sec, float maxSec) {
@@ -158,7 +166,7 @@ struct ZrConfig {
   float findSec = 3.0f;      // 선을 찾을 때 최대 시간
   // 팔
   int armHome = 90;          // 처음 각도
-  int armSweep = 170;        // 치울 때 각도
+  int armSweep = 0;          // 치울 때 각도: 서보 축을 정면에서 볼 때 시계 방향 90도
   int armMoveMs = 700;       // 팔이 움직이는 데 기다리는 시간
   int armStepMs = 10;        // 팔이 1도 움직이는 데 쓰는 시간(ms). 클수록 천천히, 0이면 한 번에
 };
@@ -354,6 +362,41 @@ inline ZrColor& zr_color() {
   return c;
 }
 
+// 컬러 센서 선이 헐거우면 Wire가 응답을 끝없이 기다려서 로봇 전체가 멈춘다. 3ms만 기다리게 한다.
+// (이 기능이 없는 옛날 Wire에서는 아무것도 하지 않는다)
+template <class W> inline auto zr_wireTimeout(W& w, int) -> decltype(w.setWireTimeout(3000UL, true)) {
+  w.setWireTimeout(3000UL, true);
+}
+template <class W> inline void zr_wireTimeout(W&, long) {}
+
+inline void zr_wireBegin() {
+  Wire.begin();
+  zr_wireTimeout(Wire, 0);
+}
+
+// 통신이 중간에 끊기면 컬러 센서가 SDA를 LOW로 붙잡고 있을 때가 있다. RESET을 눌러도 센서는
+// 꺼지지 않아서 그대로 막혀 있다. SCL을 최대 9번 흔들면 센서가 SDA를 놓는다.
+inline void zr_wireUnstick() {
+  if (digitalRead(SDA) == HIGH) return;
+  Wire.end();
+  pinMode(SDA, INPUT_PULLUP);
+  pinMode(SCL, INPUT_PULLUP);
+  for (uint8_t i = 0; i < 9 && digitalRead(SDA) == LOW; i++) {
+    digitalWrite(SCL, LOW);
+    pinMode(SCL, OUTPUT);
+    delayMicroseconds(5);
+    pinMode(SCL, INPUT_PULLUP);
+    delayMicroseconds(5);
+  }
+  // 끝 신호(STOP): SCL이 HIGH일 때 SDA를 LOW에서 HIGH로
+  digitalWrite(SDA, LOW);
+  pinMode(SDA, OUTPUT);
+  delayMicroseconds(5);
+  pinMode(SDA, INPUT_PULLUP);
+  delayMicroseconds(5);
+  zr_wireBegin();
+}
+
 inline bool zr_colorWrite(uint8_t reg, uint8_t val) {
   Wire.beginTransmission(ZR_COLOR_ADDR);
   Wire.write((uint8_t)(0x80 | reg));
@@ -375,6 +418,7 @@ inline bool zr_colorConnect() {
   s.ok = false;
   s.candidate = s.stable = ZR_NONE;
   s.count = 0;
+  zr_wireUnstick();
   uint8_t id;
   if (!zr_colorRead(0x12, &id, 1)) return false;   // 응답 없음 = 미연결
   s.id = id;
@@ -536,7 +580,7 @@ struct ZrSaved {
   uint8_t sum;
 };
 #define ZR_SAVE_MAGIC   0x5A52
-#define ZR_SAVE_VERSION 1
+#define ZR_SAVE_VERSION 3   // 1, 2: 팔 기본값을 바꾸기 전에 저장한 값
 #define ZR_SAVE_ADDR    0
 
 inline uint8_t zr_savedSum(const ZrSaved& v) {
@@ -578,7 +622,9 @@ inline void zr_loadSettings() {
 #if defined(__AVR__)
   ZrSaved v;
   eeprom_read_block(&v, (const void*)ZR_SAVE_ADDR, sizeof(v));
-  if (v.magic != ZR_SAVE_MAGIC || v.version != ZR_SAVE_VERSION || v.sum != zr_savedSum(v)) return;
+  if (v.magic != ZR_SAVE_MAGIC || v.version < 1 || v.version > ZR_SAVE_VERSION || v.sum != zr_savedSum(v)) return;
+  // 옛날 기본값(1: 170도, 2: 10도)만 새 기본값으로 바꾼다. 직접 맞춘 값은 그대로 둔다
+  if (v.armHome == 90 && ((v.version == 1 && v.armSweep == 170) || (v.version == 2 && v.armSweep == 10))) v.armSweep = 0;
   ZrConfig& c = zr_cfg();
   c.trimLeft = v.trimL;    c.trimRight = v.trimR;
   zr_line().th[0] = v.lineL; zr_line().th[1] = v.lineR;
@@ -616,7 +662,7 @@ inline void zr_begin() {
   digitalWrite(ZR_PIN_US_TRIG, LOW);
   pinMode(ZR_PIN_US_ECHO, INPUT);
   pinMode(LED_BUILTIN, OUTPUT);
-  Wire.begin();
+  zr_wireBegin();
   zr_colorConnect();
 }
 
@@ -751,6 +797,7 @@ inline int zr_waitClear(int cm, float maxSec) {
   unsigned long until = millis() + zr_secToMs(maxSec, 30);
   while ((long)(millis() - until) < 0) {
     if (!zr_obstacleWithin(cm)) return 1;
+    zr_idle();
   }
   return 0;
 }
@@ -800,6 +847,7 @@ inline void zr_waitStart(int mode, float delaySec) {
   for (;;) {
     bool on = mode == ZR_START_COLOR ? zr_colorIs(ZR_BLUE) : zr_obstacleWithin(5);
     unsigned long now = millis();
+    zr_idle();
     digitalWrite(LED_BUILTIN, (now / 500) % 2);
     if (on) {
       if (seen == 0) seen = now ? now : 1;
@@ -809,7 +857,10 @@ inline void zr_waitStart(int mode, float delaySec) {
     }
   }
   unsigned long until = millis() + zr_secToMs(delaySec, 10);
-  while ((long)(millis() - until) < 0) digitalWrite(LED_BUILTIN, (millis() / 100) % 2);
+  while ((long)(millis() - until) < 0) {
+    zr_idle();
+    digitalWrite(LED_BUILTIN, (millis() / 100) % 2);
+  }
   digitalWrite(LED_BUILTIN, LOW);
 }
 
@@ -849,7 +900,7 @@ inline void zr_easyClear(int way) {
 // 초록 불까지 멈춰서 기다리기 (시간 제한 없음. 색을 못 읽어도 출발하지 않는다)
 inline void zr_easyWaitGreen() {
   zr_stop();
-  while (!zr_colorIs(ZR_GREEN)) {}
+  while (!zr_colorIs(ZR_GREEN)) zr_idle();
 }
 
 // ⚙ 센서 값 보기: 처음 한 번은 로봇에 저장된 설정을, 그다음부터 센서 값을 보낸다
@@ -872,35 +923,92 @@ inline void zr_mentorPrint() {
   zr_printSensors();
 }
 
-// ======================= 판다 화면 (mBlock 무대) =======================
+// ======================= 센서 연결 확인 =======================
+// IR: 핀을 위로 당겼다 놓은 값과 아래로 당겼다 놓은 값을 비교한다. 센서가 있으면 두 번 다
+// 센서 값으로 돌아오고, 선이 빠졌으면 당긴 쪽에 그대로 남는다.
+inline bool zr_irConnected(int side) {
+  uint8_t pin = side == ZR_RIGHT ? ZR_PIN_IR_RIGHT : ZR_PIN_IR_LEFT;
+  pinMode(pin, INPUT_PULLUP);
+  analogRead(pin);
+  pinMode(pin, INPUT);
+  delayMicroseconds(50);
+  int up = analogRead(pin);
+  digitalWrite(pin, LOW);
+  pinMode(pin, OUTPUT);
+  analogRead(pin);
+  pinMode(pin, INPUT);
+  delayMicroseconds(50);
+  int down = analogRead(pin);
+  return up - down < 200;
+}
+
+// 초음파: 쉬는 동안 ECHO는 센서가 LOW로 잡고 있다. 선이 빠졌으면 풀업 때문에 HIGH가 된다.
+// 반사를 기다리는 중에도 잠깐 HIGH라서 3번 연속일 때만 빠졌다고 본다.
+inline bool zr_sonarConnected() {
+  static uint8_t miss = 0;
+  pinMode(ZR_PIN_US_ECHO, INPUT_PULLUP);
+  delayMicroseconds(20);
+  bool high = digitalRead(ZR_PIN_US_ECHO) == HIGH;
+  pinMode(ZR_PIN_US_ECHO, INPUT);
+  if (high) { if (miss < 3) miss++; } else miss = 0;
+  return miss < 3;
+}
+
+// ======================= 로봇 화면 (mBlock 무대) =======================
 // mBlock "업로드 모드 방송"(arduino_broadcast 0.1.12)과 같은 형식으로 값을 보낸다.
 //   FF 55 [길이] 00 01 46 02 [이름 길이] 이름 [값 길이] 값 0D 0A
 // 그 확장의 broadcast()는 한 번에 0.1초씩 멈추기 때문에 직접 보낸다. 속도는 115200.
-inline void zr_sendValue(const char* name, int value) {
-  char num[7];
-  itoa(value, num, 10);
-  uint8_t n = strlen(name), v = strlen(num);
+inline void zr_sendText(const char* name, const char* value) {
+  uint8_t n = strlen(name), v = strlen(value);
   Serial.write((uint8_t)0xFF); Serial.write((uint8_t)0x55);
   Serial.write((uint8_t)(6 + n + v));
   Serial.write((uint8_t)0); Serial.write((uint8_t)1); Serial.write((uint8_t)0x46); Serial.write((uint8_t)2);
   Serial.write(n); Serial.print(name);
-  Serial.write(v); Serial.print(num);
+  Serial.write(v); Serial.print(value);
   Serial.println();
 }
 
-// ⚙ 판다 화면으로 센서 값 보내기 (반복 안에 넣는다. 0.15초에 한 번만 보낸다)
-//   L, R: 검은 선이 보이면 1 / LV, RV: IR 숫자 / CM: 거리 / C: 색 번호
-inline void zr_sendPanda() {
-  static unsigned long last = 0;
+// 연결된 센서면 숫자, 아니면 X
+inline void zr_sendValue(const char* name, int value, bool connected = true) {
+  char num[7];
+  itoa(value, num, 10);
+  zr_sendText(name, connected ? num : "X");
+}
+
+// 팔이 처음 각도에서 치울 때 각도 쪽으로 움직인 정도 (도)
+inline int zr_armMoved() {
+  ZrConfig& c = zr_cfg();
+  if (zr_servoAngle() < 0) return 0;
+  int d = zr_servoAngle() - c.armHome;
+  return c.armSweep < c.armHome ? -d : d;
+}
+
+// 로봇 화면 켜기: 블록은 한 번만 놓는다. mBlock의 _loop()와 기다리는 함수들이 zr_idle()로 계속 부른다.
+// 센서 값은 0.15초에 한 번, 팔 각도는 0.05초에 한 번 보낸다.
+//   L, R: 검은 선이 보이면 1 / LV, RV: IR 숫자 / CM: 거리 / C: 색 번호 / A: 팔이 움직인 각도
+inline void zr_sendScreen() {
+  static unsigned long last = 0, lastArm = 0;
+  static bool busy = false;
+  if (busy) return;
+  busy = true;
+  zr_screenOn() = true;
+  unsigned long now = millis();
+  if (now - lastArm >= 50) {
+    lastArm = now;
+    zr_sendValue("A", zr_armMoved());
+  }
   zr_colorUpdate();
-  if (millis() - last < 150) return;
-  last = millis();
-  zr_sendValue("L", zr_seesLine(ZR_LEFT));
-  zr_sendValue("R", zr_seesLine(ZR_RIGHT));
-  zr_sendValue("LV", zr_irValue(ZR_LEFT));
-  zr_sendValue("RV", zr_irValue(ZR_RIGHT));
-  zr_sendValue("CM", zr_distance());
-  zr_sendValue("C", zr_colorCode());
+  if (now - last >= 150) {
+    last = now;
+    bool l = zr_irConnected(ZR_LEFT), r = zr_irConnected(ZR_RIGHT), us = zr_sonarConnected();
+    zr_sendValue("L", zr_seesLine(ZR_LEFT), l);
+    zr_sendValue("R", zr_seesLine(ZR_RIGHT), r);
+    zr_sendValue("LV", zr_irValue(ZR_LEFT), l);
+    zr_sendValue("RV", zr_irValue(ZR_RIGHT), r);
+    zr_sendValue("CM", zr_distance(), us);
+    zr_sendValue("C", zr_colorCode(), zr_color().ok);
+  }
+  busy = false;
 }
 
 // ======================= 확인용 =======================

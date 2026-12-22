@@ -27,7 +27,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.4.0'
+VERSION = '2.7.2'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -35,6 +35,9 @@ CLASS = 'ZetinRobotExtension'
 SEC = {'include': ['"src/ZetinRobot.h"'], 'declare': '', 'setup': 'zr_begin();'}
 SEC_SERIAL = {'include': ['"src/ZetinRobot.h"'], 'declare': '',
               'setup': 'zr_begin();\nSerial.begin(115200);'}  # mBlock은 UNO와 115200으로 통신한다
+# 로봇 화면 켜기: 할 일은 setup과 _loop에 들어간다. 그래서 '시작될 때' 묶음을 따로 만들어 놓아도
+# (다른 묶음이 끝없이 반복해도) 켜지고, 기다리는 동안에도 값이 나온다.
+SEC_SCREEN = dict(SEC_SERIAL, setup=SEC_SERIAL['setup'] + '\nzr_screenOn() = true;', _loop='zr_idle();')
 
 
 def num(v):
@@ -76,7 +79,7 @@ ALL_SPECS = SPECS = [
     ('zr_set_smooth', '⚙ 부드럽게 따라가기: 기본 [BASE] %, 꺾는 세기 [GAIN] %', 'command',
      {'BASE': num(30), 'GAIN': num(20)}, 'zr_setSmooth(/*{BASE}*/, /*{GAIN}*/);', SEC),
     ('zr_set_arm', '⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
-     {'HOME': num(90), 'SWEEP': num(170)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);', SEC),
+     {'HOME': num(90), 'SWEEP': num(0)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);', SEC),
     ('zr_set_arm_speed', '⚙ 팔 빠르기: 1도에 [MS] 밀리초 (클수록 천천히)', 'command',
      {'MS': num(10)}, 'zr_setArmSpeed(/*{MS}*/);', SEC),
     ('zr_set_detour', '⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
@@ -144,6 +147,7 @@ WAYS = [('밀어내기', '0'), ('팔로 치우기', '1'), ('피해 가기', '2')
 SAVE = ' zr_saveSettings();'
 EASY_SPECS = [
     # ---- 학생용 9개 ----
+    ('ze_screen', '로봇 화면 켜기', 'command', {}, ';', SEC_SCREEN),
     ('ze_start', '손을 대면 출발하기', 'command', {}, 'zr_waitStart(0, 3);', SEC),
     ('ze_go', '로봇 [DIR] 가기, 빠르기 [PCT]', 'command',
      {'DIR': menu('0', EASY_DIRS), 'PCT': num(30)}, 'zr_easyGo(/*{DIR}*/, /*{PCT}*/);', SEC),
@@ -160,7 +164,6 @@ EASY_SPECS = [
     ('ze_wait_green', '초록 불까지 멈춰서 기다리기', 'command', {}, 'zr_easyWaitGreen();', SEC),
     # ---- 멘토용 8개 (값은 로봇에 저장된다) ----
     ('zm_print', '⚙ 센서 값 보기', 'command', {}, 'zr_mentorPrint();', SEC_SERIAL),
-    ('zm_panda', '⚙ 판다 화면으로 센서 값 보내기', 'command', {}, 'zr_sendPanda();', SEC_SERIAL),
     ('zm_trim', '⚙ 직진 맞추기: 왼쪽 [L] %, 오른쪽 [R] %', 'command',
      {'L': num(100), 'R': num(100)}, 'zr_setTrim(/*{L}*/, /*{R}*/);' + SAVE, SEC),
     ('zm_line', '⚙ 검은 선 기준: 왼쪽 [L], 오른쪽 [R]', 'command',
@@ -168,7 +171,7 @@ EASY_SPECS = [
     ('zm_speed', '⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %', 'command',
      {'GO': num(30), 'TURN': num(10)}, 'zr_setLineSpeed(/*{GO}*/, /*{TURN}*/);' + SAVE, SEC),
     ('zm_arm', '⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
-     {'HOME': num(90), 'SWEEP': num(170)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);' + SAVE, SEC),
+     {'HOME': num(90), 'SWEEP': num(0)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);' + SAVE, SEC),
     ('zm_detour', '⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
      {'TURN': num(0.4), 'SIDE': num(0.8), 'PASS': num(1.2)},
      'zr_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);' + SAVE, SEC),
@@ -183,8 +186,9 @@ def dump(x):
 
 
 def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCRIPTION,
-          cls=CLASS, opcodes=None, write_blocks_json=True):
-    """opcodes를 주면 그 블록만, 그 순서대로 넣은 확장을 만든다 (회차별 확장용)."""
+          cls=CLASS, opcodes=None, write_blocks_json=True, handler=None):
+    """opcodes를 주면 그 블록만, 그 순서대로 넣은 확장을 만든다 (회차별 확장용).
+    handler를 주면 웹 워커 없이 그 ExtHandler 코드를 쓴다 (screen_ext.py)."""
     EID, CAT, NAME, COLORS, DESCRIPTION, CLASS, OUT = eid, cat, name, colors, description, cls, out
     by_op = {s[0]: s for s in ALL_SPECS + EASY_SPECS}
     SPECS = [by_op[o] for o in opcodes] if opcodes else list(ALL_SPECS)
@@ -223,6 +227,8 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
                               'menus': [{'text': t, 'value': v} for t, v in items]})
         translation[opcode] = label
         sections = {'include': list(sec['include']), 'declare': sec['declare'], 'setup': sec['setup']}
+        if sec.get('_loop'):
+            sections['_loop'] = sec['_loop']
         blocks.append({'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
                        'gap': 12, 'arguments': arguments, 'branchCount': 0,
                        'codes': {'arduinoc': {'code': gen, 'sections': sections}}})
@@ -231,7 +237,7 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
             'gap': 12, 'disableOnline': False, 'disableOffline': False,
             'generatorCode': False, 'blockState': 'complete',
             'handler': {'onRun': '(args, app, device, block) => {}'},
-            'codes': {'arduinoc': dict(sections, lib='', code=gen, _loop='')},
+            'codes': {'arduinoc': dict(sections, lib='', code=gen, _loop=sec.get('_loop', ''))},
             'args': bargs})
     translations = {lang: dict(translation) for lang in languages}
 
@@ -256,13 +262,16 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
 
 '''
     constructor = constructor.replace('ext_9ccf4bc7', EID)
+    if handler:
+        events = handler + '\n'
+        constructor = constructor[:constructor.index("      const handlerProxyUrl")] + constructor[constructor.index('      this.funcs = {}'):]
     targets = ['arduino_uno', 'arduino_uno_r3']
     info = {'id': EID, 'targets': [{'name': t, 'options': {'upload': {
         'middlewares': [{'name': 'arduino', 'params': {'sources': '__SOURCES__'}}]}}}
         for t in targets], 'codeTypes': ['arduinoc'], 'version': VERSION,
         'platform': ['mblockpc', 'mblockweb'], 'categories': '__CATEGORY__',
         'generators': '__GENERATORS__', 'translationMap': '__TRANSLATION__',
-        'snippets': '__SNIPPETS__', 'generatorStartBlocks': [], 'feature': ['worker'],
+        'snippets': '__SNIPPETS__', 'generatorStartBlocks': [], 'feature': [] if handler else ['worker'],
         'mustLoginBlocks': [], 'disabledOffline': [], 'disabledOnline': []}
     info_js = dump(info)
     for token, value in {'__SOURCES__': 'extSources.arduino', '__CATEGORY__': '[' + category_js + ']',
@@ -287,6 +296,8 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
         description={lang: DESCRIPTION for lang in languages},
         targets=targets, main=EID + '/index.js', iconURL=EID + '/imgs/default--cover.png',
         version=VERSION)
+    if handler:
+        manifest['feature'] = []
     backup_ext.update(identify=EID, name=NAME, version=VERSION, targets=targets)
     backup_ext.pop('id', None)
     backup_ext['generator']['arduinoc']['sources'] = [

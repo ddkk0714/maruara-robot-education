@@ -108,12 +108,18 @@ class Builder:
         return first
 
     def program(self, specs):
+        """묶음 하나(블록 목록) 또는 여러 개([묶음, 묶음]). 묶음마다 '시작될 때' 모자를 씌운다."""
+        stacks = specs if isinstance(specs[0], list) else [specs]
+        for i, stack in enumerate(stacks):
+            self.stack(stack, 60 + 130 * i)
+        return self.blocks
+
+    def stack(self, specs, y):
         top = self.nid()
         self.blocks[top] = {'opcode': 'arduino_uno.arduino_when_board_launch', 'next': None,
                             'parent': None, 'inputs': {}, 'fields': {}, 'shadow': False,
-                            'topLevel': True, 'x': 60, 'y': 60}
+                            'topLevel': True, 'x': 60, 'y': y}
         self.blocks[top]['next'] = self.chain(specs, top)
-        return self.blocks
 
 
 LEFT, RIGHT = 0, 1
@@ -144,29 +150,35 @@ def light(c):
 
 
 SETTINGS = [('zm_trim', {'L': 100, 'R': 100}), ('zm_line', {'L': 90, 'R': 90}),
-            ('zm_speed', {'GO': 30, 'TURN': 10}), ('zm_arm', {'HOME': 90, 'SWEEP': 170}),
+            ('zm_speed', {'GO': 30, 'TURN': 10}), ('zm_arm', {'HOME': 90, 'SWEEP': 0}),
             ('zm_detour', {'TURN': 0.4, 'SIDE': 0.8, 'PASS': 1.2}), ('zm_color', {'R': 45, 'G': 42})]
 RED_WAIT = ('if', light(RED), [('ze_wait_green',)])
+
+# 로봇 화면 묶음: 본 프로그램과 따로 놓는다
+SCREEN = [('ze_screen',)]
 
 EXAMPLES = {
     '멘토/0-1_로봇_맞추고_저장하기': ([SM], SETTINGS + [('forever', [('zm_print',)])]),
     '멘토/0-2_센서_값_보기': ([SM], [('forever', [('zm_print',)])]),
-    '멘토/0-3_직진_확인': ([S2, SM], [('zm_trim', {'L': 100, 'R': 100}), START, go(FWD), ('wait', 3), STOP]),
+    '멘토/0-3_직진_확인': ([S2, SM], [SCREEN, [('zm_trim', {'L': 100, 'R': 100}), START, go(FWD), ('wait', 3), STOP]]),
+    '멘토/0-4_로봇_화면으로_센서_보기': ([S2], [SCREEN]),
+    '로봇화면 백지예제': ([S2, S3, S4], [SCREEN]),
+    '멘토/0-5_로봇_화면으로_팔_보기': ([S2, S3], [SCREEN, [('forever', [('if', NEAR, [clear(ARM)])])]]),
 
-    '2회차/2-1_처음_움직이기': ([S2], [START, go(FWD), ('wait', 1), STOP]),
-    '2회차/2-2_선_따라가기_만들기': ([S2], [START, ('forever', [
+    '2회차/2-1_처음_움직이기': ([S2], [SCREEN, [('forever', [START, go(FWD), ('wait', 1), STOP])]]),
+    '2회차/2-2_선_따라가기_만들기': ([S2], [SCREEN, [START, ('forever', [
         ('if_else', black(LEFT), [go(TO_LEFT)],
-         [('if_else', black(RIGHT), [go(TO_RIGHT)], [go(FWD)])])])]),
-    '2회차/2-3_선_따라가기_한_블록': ([S2], [START, ('forever', [FOLLOW])]),
+         [('if_else', black(RIGHT), [go(TO_RIGHT)], [go(FWD)])])])]]),
+    '2회차/2-3_선_따라가기_한_블록(저학년)': ([S2], [SCREEN, [START, ('forever', [FOLLOW])]]),
 
-    '3회차/3-1_물건_앞에서_멈추기': ([S2, S3], [START, ('forever', [
-        ('if_else', NEAR, [STOP], [FOLLOW])])]),
-    '3회차/3-2_물건_치우기': ([S2, S3], [START, ('forever', [
-        ('if_else', NEAR, [clear(ARM)], [FOLLOW])])]),
+    '3회차/3-1_물건_앞에서_멈추기': ([S2, S3], [SCREEN, [START, ('forever', [
+        ('if_else', NEAR, [STOP], [FOLLOW])])]]),
+    '3회차/3-2_물건_치우기': ([S2, S3], [SCREEN, [START, ('forever', [
+        ('if_else', NEAR, [clear(ARM)], [FOLLOW])])]]),
 
-    '4회차/4-1_신호등_지키기': ([S2, S3, S4], [START, ('forever', [RED_WAIT, FOLLOW])]),
-    '4회차/4-2_전체_미션': ([S2, S3, S4], [START, ('forever', [
-        RED_WAIT, ('if_else', NEAR, [clear(ARM)], [FOLLOW])])]),
+    '4회차/4-1_신호등_지키기': ([S2, S3, S4], [SCREEN, [START, ('forever', [RED_WAIT, FOLLOW])]]),
+    '4회차/4-2_전체_미션': ([S2, S3, S4], [SCREEN, [START, ('forever', [
+        RED_WAIT, ('if_else', NEAR, [clear(ARM)], [FOLLOW])])]]),
 }
 
 
@@ -175,6 +187,8 @@ def main():
         files = {i.filename: z.read(i.filename) for i in z.infolist()}
         infos = z.infolist()
     for name, (exts, specs) in EXAMPLES.items():
+        if specs[0] == SCREEN:   # 로봇 화면이 있는 예제는 make_screen_example.py가 만든다
+            continue
         project = json.loads(files['project.json'])
         meta = json.loads(files['mscratch.json'])
         target = next(t for t in project['targets'] if t['name'] == 'arduino_uno')

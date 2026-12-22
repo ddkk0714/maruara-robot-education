@@ -14,7 +14,7 @@ V2 = Path(__file__).resolve().parents[1]
 TEMPLATE = V2 / 'tools' / 'template_project.mblock'
 OUTDIR = V2 / 'mblock'
 EXT = 'ext_zetin_robot'
-EXT_VERSION = '2.4.0'
+EXT_VERSION = '2.7.2'
 
 
 class Builder:
@@ -92,7 +92,7 @@ def settings(arm=False):
          ('zr_set_line', {'VAL': 90}),
          ('zr_set_line_speed', {'GO': 30, 'TURN': 10})]
     if arm:
-        s.append(('zr_set_arm', {'HOME': 90, 'SWEEP': 170}))
+        s.append(('zr_set_arm', {'HOME': 90, 'SWEEP': 0}))
     return s
 
 
