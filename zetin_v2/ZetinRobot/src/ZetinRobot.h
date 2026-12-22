@@ -31,8 +31,11 @@
 
 #include <Arduino.h>
 #include <Wire.h>
+#if defined(__AVR__)
+#include <avr/eeprom.h>
+#endif
 
-#define ZETIN_ROBOT_VERSION "2.2.0"
+#define ZETIN_ROBOT_VERSION "2.3.0"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -518,6 +521,77 @@ inline void zr_setArm(int home, int sweep) {
   zr_armAngle(zr_cfg().armHome);
 }
 
+// ======================= 설정 저장 (EEPROM) =======================
+// 멘토가 ⚙ 블록으로 맞춘 값은 로봇(UNO의 EEPROM)에 남는다. 전원을 끄거나 새 코드를
+// 올려도 지워지지 않아서, 학생 프로그램에는 ⚙ 블록이 없어도 된다.
+struct ZrSaved {
+  uint16_t magic;
+  uint8_t version;
+  uint8_t trimL, trimR;
+  int16_t lineL, lineR;
+  uint8_t go, turn;
+  uint8_t armHome, armSweep;
+  uint16_t turnMs, sideMs, passMs;
+  uint8_t red, green;
+  uint8_t sum;
+};
+#define ZR_SAVE_MAGIC   0x5A52
+#define ZR_SAVE_VERSION 1
+#define ZR_SAVE_ADDR    0
+
+inline uint8_t zr_savedSum(const ZrSaved& v) {
+  const uint8_t* p = (const uint8_t*)&v;
+  uint8_t x = 0x5A;
+  for (uint8_t i = 0; i < sizeof(ZrSaved) - 1; i++) x = (uint8_t)(x * 31 + p[i]);
+  return x;
+}
+
+inline bool& zr_hasSaved() {
+  static bool ok = false;
+  return ok;
+}
+
+// 지금 설정을 로봇에 저장한다. 바뀐 바이트만 쓰므로 반복 안에 있어도 EEPROM이 닳지 않는다.
+inline void zr_saveSettings() {
+  ZrConfig& c = zr_cfg();
+  ZrSaved v;
+  memset(&v, 0, sizeof(v));
+  v.magic = ZR_SAVE_MAGIC;
+  v.version = ZR_SAVE_VERSION;
+  v.trimL = c.trimLeft;    v.trimR = c.trimRight;
+  v.lineL = zr_line().th[0]; v.lineR = zr_line().th[1];
+  v.go = c.goSpeed;        v.turn = c.turnSpeed;
+  v.armHome = c.armHome;   v.armSweep = c.armSweep;
+  v.turnMs = (uint16_t)(c.turnSec * 1000.0f + 0.5f);
+  v.sideMs = (uint16_t)(c.sideSec * 1000.0f + 0.5f);
+  v.passMs = (uint16_t)(c.passSec * 1000.0f + 0.5f);
+  v.red = zr_color().th[ZR_RED]; v.green = zr_color().th[ZR_GREEN];
+  v.sum = zr_savedSum(v);
+#if defined(__AVR__)
+  eeprom_update_block(&v, (void*)ZR_SAVE_ADDR, sizeof(v));
+#endif
+  zr_hasSaved() = true;
+}
+
+// 저장된 설정을 읽는다. 저장한 적이 없거나 깨졌으면 기본값을 그대로 쓴다.
+inline void zr_loadSettings() {
+#if defined(__AVR__)
+  ZrSaved v;
+  eeprom_read_block(&v, (const void*)ZR_SAVE_ADDR, sizeof(v));
+  if (v.magic != ZR_SAVE_MAGIC || v.version != ZR_SAVE_VERSION || v.sum != zr_savedSum(v)) return;
+  ZrConfig& c = zr_cfg();
+  c.trimLeft = v.trimL;    c.trimRight = v.trimR;
+  zr_line().th[0] = v.lineL; zr_line().th[1] = v.lineR;
+  c.goSpeed = v.go;        c.turnSpeed = v.turn;
+  c.armHome = v.armHome;   c.armSweep = v.armSweep;
+  c.turnSec = v.turnMs / 1000.0f;
+  c.sideSec = v.sideMs / 1000.0f;
+  c.passSec = v.passMs / 1000.0f;
+  zr_color().th[ZR_RED] = v.red; zr_color().th[ZR_GREEN] = v.green;
+  zr_hasSaved() = true;
+#endif
+}
+
 // ======================= 시작 =======================
 inline void zr_begin() {
   static bool done = false;
@@ -528,6 +602,7 @@ inline void zr_begin() {
   pinMode(ZR_PIN_A_IN1, OUTPUT); pinMode(ZR_PIN_A_IN2, OUTPUT); pinMode(ZR_PIN_A_PWM, OUTPUT);
   pinMode(ZR_PIN_B_IN1, OUTPUT); pinMode(ZR_PIN_B_IN2, OUTPUT); pinMode(ZR_PIN_B_PWM, OUTPUT);
   zr_stop();
+  zr_loadSettings();
 #if ZR_MATCH_PWM_FREQ && defined(TCCR2B) && defined(__AVR_ATmega328P__)
   // D3·D11은 Timer2(기본 490Hz), D5·D6은 Timer0(약 977Hz).
   // Timer2 분주비를 64 → 32로 바꾸면 16MHz/32/510 = 약 980Hz가 되어 좌우가 같아진다.
@@ -736,6 +811,65 @@ inline void zr_waitStart(int mode, float delaySec) {
   unsigned long until = millis() + zr_secToMs(delaySec, 10);
   while ((long)(millis() - until) < 0) digitalWrite(LED_BUILTIN, (millis() / 100) % 2);
   digitalWrite(LED_BUILTIN, LOW);
+}
+
+// ======================= 쉬운 블록 (학생용, 수업 확장) =======================
+// 로봇 [앞으로/뒤로/왼쪽으로/오른쪽으로] 가기, 빠르기 (%)
+// 왼쪽·오른쪽은 안쪽 바퀴를 1/3 빠르기로 돌려서 꺾는다.
+inline void zr_easyGo(int dir, int pct) {
+  pct = zr_clamp(pct, 0, 100);
+  int in = pct / 3;
+  switch (dir) {
+    case 1:  zr_wheels(-pct, -pct); break;
+    case 2:  zr_wheels(in, pct);    break;
+    case 3:  zr_wheels(pct, in);    break;
+    default: zr_wheels(pct, pct);   break;
+  }
+}
+
+// 물건 [밀어내기/팔로 치우기/피해 가기]. 항상 먼저 멈춘다.
+#define ZR_WAY_PUSH   0
+#define ZR_WAY_ARM    1
+#define ZR_WAY_DETOUR 2
+inline void zr_easyClear(int way) {
+  zr_stop();
+  zr_waitMs(300);
+  if (way == ZR_WAY_PUSH) {
+    zr_push(1);
+  } else if (way == ZR_WAY_DETOUR) {
+    zr_detour(ZR_RIGHT);
+  } else {
+    // 팔 위치를 모르는 첫 번째에는 처음 각도로 먼저 보낸다 (그래야 천천히 내려간다)
+    if (zr_servoAngle() < 0) zr_arm(ZR_ARM_HOME);
+    zr_armSweep();
+    zr_waitClear(20, 5);
+  }
+}
+
+// 초록 불까지 멈춰서 기다리기 (시간 제한 없음. 색을 못 읽어도 출발하지 않는다)
+inline void zr_easyWaitGreen() {
+  zr_stop();
+  while (!zr_colorIs(ZR_GREEN)) {}
+}
+
+// ⚙ 센서 값 보기: 처음 한 번은 로봇에 저장된 설정을, 그다음부터 센서 값을 보낸다
+inline void zr_printSensors();
+inline void zr_mentorPrint() {
+  static bool shown = false;
+  if (!shown) {
+    shown = true;
+    ZrConfig& c = zr_cfg();
+    Serial.println(zr_hasSaved() ? F("[설정] 저장된 값") : F("[설정] 저장 안 됨 (기본값)"));
+    Serial.print(F("직진 ")); Serial.print(c.trimLeft); Serial.print('/'); Serial.print(c.trimRight);
+    Serial.print(F(" | 선 기준 ")); Serial.print(zr_line().th[0]); Serial.print('/'); Serial.print(zr_line().th[1]);
+    Serial.print(F(" | 선 빠르기 ")); Serial.print(c.goSpeed); Serial.print('/'); Serial.print(c.turnSpeed);
+    Serial.print(F(" | 팔 ")); Serial.print(c.armHome); Serial.print('/'); Serial.print(c.armSweep);
+    Serial.print(F(" | 피해 가기 ")); Serial.print(c.turnSec); Serial.print('/'); Serial.print(c.sideSec);
+    Serial.print('/'); Serial.print(c.passSec);
+    Serial.print(F(" | 색 ")); Serial.print(zr_color().th[ZR_RED]); Serial.print('/');
+    Serial.println(zr_color().th[ZR_GREEN]);
+  }
+  zr_printSensors();
 }
 
 // ======================= 확인용 =======================

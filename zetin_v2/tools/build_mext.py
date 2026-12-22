@@ -27,7 +27,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.2.0'
+VERSION = '2.3.0'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -138,6 +138,45 @@ ALL_SPECS = SPECS = [
 ]
 
 
+# 수업 확장용 쉬운 블록. ZETIN_Robot.mext에는 넣지 않는다 (build_sessions.py가 쓴다).
+EASY_DIRS = [('앞으로', '0'), ('뒤로', '1'), ('왼쪽으로', '2'), ('오른쪽으로', '3')]
+WAYS = [('밀어내기', '0'), ('팔로 치우기', '1'), ('피해 가기', '2')]
+SAVE = ' zr_saveSettings();'
+EASY_SPECS = [
+    # ---- 학생용 9개 ----
+    ('ze_start', '손을 대면 출발하기', 'command', {}, 'zr_waitStart(0, 3);', SEC),
+    ('ze_go', '로봇 [DIR] 가기, 빠르기 [PCT]', 'command',
+     {'DIR': menu('0', EASY_DIRS), 'PCT': num(30)}, 'zr_easyGo(/*{DIR}*/, /*{PCT}*/);', SEC),
+    ('ze_stop', '로봇 멈추기', 'command', {}, 'zr_stop();', SEC),
+    ('ze_black', '[SIDE] 바닥에 검은 선이 보여?', 'boolean',
+     {'SIDE': menu('0', SIDES)}, 'zr_seesLine(/*{SIDE}*/)', SEC),
+    ('ze_follow', '검은 선 따라가기', 'command', {}, 'zr_followLine();', SEC),
+    ('ze_near', '앞에 물건이 있어? [CM] cm 안에', 'boolean',
+     {'CM': num(15)}, 'zr_obstacleWithin(/*{CM}*/)', SEC),
+    ('ze_clear', '물건 [WAY]', 'command',
+     {'WAY': menu('1', WAYS)}, 'zr_easyClear(/*{WAY}*/);', SEC),
+    ('ze_light', '신호등이 [LIGHT] 이야?', 'boolean',
+     {'LIGHT': menu('1', LIGHTS)}, 'zr_colorIs(/*{LIGHT}*/)', SEC),
+    ('ze_wait_green', '초록 불까지 멈춰서 기다리기', 'command', {}, 'zr_easyWaitGreen();', SEC),
+    # ---- 멘토용 7개 (값은 로봇에 저장된다) ----
+    ('zm_print', '⚙ 센서 값 보기', 'command', {}, 'zr_mentorPrint();', SEC_SERIAL),
+    ('zm_trim', '⚙ 직진 맞추기: 왼쪽 [L] %, 오른쪽 [R] %', 'command',
+     {'L': num(100), 'R': num(100)}, 'zr_setTrim(/*{L}*/, /*{R}*/);' + SAVE, SEC),
+    ('zm_line', '⚙ 검은 선 기준: 왼쪽 [L], 오른쪽 [R]', 'command',
+     {'L': num(90), 'R': num(90)}, 'zr_setLineThresholds(/*{L}*/, /*{R}*/);' + SAVE, SEC),
+    ('zm_speed', '⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %', 'command',
+     {'GO': num(30), 'TURN': num(10)}, 'zr_setLineSpeed(/*{GO}*/, /*{TURN}*/);' + SAVE, SEC),
+    ('zm_arm', '⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
+     {'HOME': num(90), 'SWEEP': num(170)}, 'zr_setArm(/*{HOME}*/, /*{SWEEP}*/);' + SAVE, SEC),
+    ('zm_detour', '⚙ 피해 가기 시간: 돌기 [TURN] 초, 옆으로 [SIDE] 초, 지나가기 [PASS] 초', 'command',
+     {'TURN': num(0.4), 'SIDE': num(0.8), 'PASS': num(1.2)},
+     'zr_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);' + SAVE, SEC),
+    ('zm_color', '⚙ 신호등 색 기준: 빨강 [R] %, 초록 [G] %', 'command',
+     {'R': num(45), 'G': num(42)},
+     'zr_setColorThreshold(1, /*{R}*/); zr_setColorThreshold(2, /*{G}*/);' + SAVE, SEC),
+]
+
+
 def dump(x):
     return json.dumps(x, ensure_ascii=False, indent=2)
 
@@ -146,7 +185,7 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
           cls=CLASS, opcodes=None, write_blocks_json=True):
     """opcodes를 주면 그 블록만, 그 순서대로 넣은 확장을 만든다 (회차별 확장용)."""
     EID, CAT, NAME, COLORS, DESCRIPTION, CLASS, OUT = eid, cat, name, colors, description, cls, out
-    by_op = {s[0]: s for s in ALL_SPECS}
+    by_op = {s[0]: s for s in ALL_SPECS + EASY_SPECS}
     SPECS = [by_op[o] for o in opcodes] if opcodes else list(ALL_SPECS)
     with ZipFile(TEMPLATE) as z:
         original = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
