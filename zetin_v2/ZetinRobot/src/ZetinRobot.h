@@ -35,7 +35,7 @@
 #include <avr/eeprom.h>
 #endif
 
-#define ZETIN_ROBOT_VERSION "2.3.0"
+#define ZETIN_ROBOT_VERSION "2.4.0"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -870,6 +870,37 @@ inline void zr_mentorPrint() {
     Serial.println(zr_color().th[ZR_GREEN]);
   }
   zr_printSensors();
+}
+
+// ======================= 판다 화면 (mBlock 무대) =======================
+// mBlock "업로드 모드 방송"(arduino_broadcast 0.1.12)과 같은 형식으로 값을 보낸다.
+//   FF 55 [길이] 00 01 46 02 [이름 길이] 이름 [값 길이] 값 0D 0A
+// 그 확장의 broadcast()는 한 번에 0.1초씩 멈추기 때문에 직접 보낸다. 속도는 115200.
+inline void zr_sendValue(const char* name, int value) {
+  char num[7];
+  itoa(value, num, 10);
+  uint8_t n = strlen(name), v = strlen(num);
+  Serial.write((uint8_t)0xFF); Serial.write((uint8_t)0x55);
+  Serial.write((uint8_t)(6 + n + v));
+  Serial.write((uint8_t)0); Serial.write((uint8_t)1); Serial.write((uint8_t)0x46); Serial.write((uint8_t)2);
+  Serial.write(n); Serial.print(name);
+  Serial.write(v); Serial.print(num);
+  Serial.println();
+}
+
+// ⚙ 판다 화면으로 센서 값 보내기 (반복 안에 넣는다. 0.15초에 한 번만 보낸다)
+//   L, R: 검은 선이 보이면 1 / LV, RV: IR 숫자 / CM: 거리 / C: 색 번호
+inline void zr_sendPanda() {
+  static unsigned long last = 0;
+  zr_colorUpdate();
+  if (millis() - last < 150) return;
+  last = millis();
+  zr_sendValue("L", zr_seesLine(ZR_LEFT));
+  zr_sendValue("R", zr_seesLine(ZR_RIGHT));
+  zr_sendValue("LV", zr_irValue(ZR_LEFT));
+  zr_sendValue("RV", zr_irValue(ZR_RIGHT));
+  zr_sendValue("CM", zr_distance());
+  zr_sendValue("C", zr_colorCode());
 }
 
 // ======================= 확인용 =======================

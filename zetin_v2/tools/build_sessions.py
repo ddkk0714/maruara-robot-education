@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """수업용 mBlock 확장 4개 만들기 (학생용 회차별 3개 + 멘토용 1개).
 
-학생용 블록은 9개, 멘토용(⚙) 블록은 7개다. 블록 정의는 build_mext.py의 EASY_SPECS에 있다.
+학생용 블록은 9개, 멘토용(⚙) 블록은 8개다. 블록 정의는 build_mext.py의 EASY_SPECS에 있다.
   - 학생: ZETIN 2회차 선(5) / 3회차 장애물(2) / 4회차 신호등(2). 회차마다 하나씩 더 추가해 쓴다.
-  - 멘토: ZETIN 멘토(7). ⚙ 값은 로봇(EEPROM)에 저장되므로 학생 프로그램에는 필요 없다.
+  - 멘토: ZETIN 멘토(8). ⚙ 값은 로봇(EEPROM)에 저장되므로 학생 프로그램에는 필요 없다.
   - 네 확장 모두 같은 ZetinRobot.h를 넣는다. 반드시 같이 다시 만든다.
 
 사용 (zetin_v2 폴더에서):  python tools/build_sessions.py   → sessions/*.mext
@@ -33,7 +33,7 @@ SESSIONS = [
          name='ZETIN 멘토', cls='ZetinMentorExtension',
          colors=['#6B7280', '#5B616D', '#4B515B'],
          description='멘토용 점검·설정 블록 (맞춘 값은 로봇에 저장된다)',
-         opcodes=['zm_print', 'zm_trim', 'zm_line', 'zm_speed', 'zm_arm', 'zm_detour', 'zm_color']),
+         opcodes=['zm_print', 'zm_panda', 'zm_trim', 'zm_line', 'zm_speed', 'zm_arm', 'zm_detour', 'zm_color']),
 ]
 
 

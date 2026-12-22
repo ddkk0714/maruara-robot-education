@@ -27,14 +27,14 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.3.0'
+VERSION = '2.4.0'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
 
 SEC = {'include': ['"src/ZetinRobot.h"'], 'declare': '', 'setup': 'zr_begin();'}
 SEC_SERIAL = {'include': ['"src/ZetinRobot.h"'], 'declare': '',
-              'setup': 'zr_begin();\nSerial.begin(9600);'}
+              'setup': 'zr_begin();\nSerial.begin(115200);'}  # mBlock은 UNO와 115200으로 통신한다
 
 
 def num(v):
@@ -158,8 +158,9 @@ EASY_SPECS = [
     ('ze_light', '신호등이 [LIGHT] 이야?', 'boolean',
      {'LIGHT': menu('1', LIGHTS)}, 'zr_colorIs(/*{LIGHT}*/)', SEC),
     ('ze_wait_green', '초록 불까지 멈춰서 기다리기', 'command', {}, 'zr_easyWaitGreen();', SEC),
-    # ---- 멘토용 7개 (값은 로봇에 저장된다) ----
+    # ---- 멘토용 8개 (값은 로봇에 저장된다) ----
     ('zm_print', '⚙ 센서 값 보기', 'command', {}, 'zr_mentorPrint();', SEC_SERIAL),
+    ('zm_panda', '⚙ 판다 화면으로 센서 값 보내기', 'command', {}, 'zr_sendPanda();', SEC_SERIAL),
     ('zm_trim', '⚙ 직진 맞추기: 왼쪽 [L] %, 오른쪽 [R] %', 'command',
      {'L': num(100), 'R': num(100)}, 'zr_setTrim(/*{L}*/, /*{R}*/);' + SAVE, SEC),
     ('zm_line', '⚙ 검은 선 기준: 왼쪽 [L], 오른쪽 [R]', 'command',
