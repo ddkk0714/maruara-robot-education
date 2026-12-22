@@ -18,6 +18,12 @@
     "code": "zr_setLineThreshold(/*{VAL}*/);"
   },
   {
+    "opcode": "zr_set_line_lr",
+    "label": "⚙ 검은 선 기준 숫자: 왼쪽 [L], 오른쪽 [R]",
+    "type": "command",
+    "code": "zr_setLineThresholds(/*{L}*/, /*{R}*/);"
+  },
+  {
     "opcode": "zr_set_line_speed",
     "label": "⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %",
     "type": "command",
@@ -58,6 +64,12 @@
     "label": "⚙ 장애물 빠르기: 돌 때 [SPIN] %, 갈 때 [GO] %",
     "type": "command",
     "code": "zr_setObstacleSpeed(/*{SPIN}*/, /*{GO}*/);"
+  },
+  {
+    "opcode": "zr_set_color",
+    "label": "⚙ 색 판단 기준: 빨강 [R] %, 초록 [G] % (클수록 엄격)",
+    "type": "command",
+    "code": "zr_setColorThreshold(1, /*{R}*/); zr_setColorThreshold(2, /*{G}*/);"
   },
   {
     "opcode": "zr_wait_start",

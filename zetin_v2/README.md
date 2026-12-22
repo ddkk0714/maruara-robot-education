@@ -3,6 +3,25 @@
 v1(확장 5개, `ZETIN_*.mext`)에서 겪은 문제를 바탕으로 처음부터 다시 만든 버전이에요.
 v1 파일은 그대로 두었어요. **v1과 v2를 섞어 쓰지 마세요.**
 
+## v2.2.0 (12/22, 조명희) — 회차별 확장
+
+- **확장을 수업 회차별 3개로 나눴다** (`sessions/`). 회차마다 그 회차 확장만 추가하면 블록 목록이 짧아진다.
+
+  | 파일 | 확장 이름 | 블록 | 같이 쓰는 확장 |
+  |---|---|---|---|
+  | `sessions/ZETIN_2회차_선.mext` | ZETIN 2회차 선 (초록) | 18개: 바퀴·IR·선 따라가기·⚙ 바퀴/직진/기준/빠르기 | — |
+  | `sessions/ZETIN_3회차_장애물.mext` | ZETIN 3회차 장애물 (주황) | 14개: 거리·밀기·팔·피해 가기·⚙ 팔/피해 가기 | 2회차 |
+  | `sessions/ZETIN_4회차_신호등.mext` | ZETIN 4회차 신호등 (빨강) | 5개: 신호등이 [빨간 불] 이야?·⚙ 색 판단 기준 | 2·3회차 |
+
+- 블록은 확장끼리 겹치지 않는다 (센서 값 시리얼 모니터로 보내기만 회차마다 있음). 세 확장 모두 같은 `ZetinRobot.h`를
+  넣는데, include guard가 있고 .cpp가 없어서 한 프로젝트에 같이 불러와도 된다. **세 개를 항상 같이 다시 만든다.**
+- 교안 순서대로 만든 예제 15개: `sessions/2회차`(6개), `sessions/3회차`(5개), `sessions/4회차`(4개).
+  2-4(기준값 변수 + 조건문)와 4-2(신호대기 변수)는 교안 그림과 같은 구조다.
+- 새 블록 2개: **⚙ 검은 선 기준 숫자: 왼쪽 [L], 오른쪽 [R]** (좌우 따로), **⚙ 색 판단 기준: 빨강 [R] %, 초록 [G] %**.
+  헤더 함수는 원래 있던 `zr_setLineThresholds`, `zr_setColorThreshold`를 쓴다 (헤더는 버전 문자열만 바뀜).
+- `ZETIN_Robot.mext`(전부 한 확장)는 멘토 확인용으로 남겨 두지만 수업에서는 쓰지 않는다.
+- 수업 진행 방법: Claude Doc "회차별 로봇 수업 가이드" 참고.
+
 ## v2.1.1 (12/21, 조명희)
 
 - **거리 필터 버그 수정**: `zr_distance()`가 오래된 값을 버리지 않아서, 출발 신호(손 5cm)의 3~4cm 값이 남아
@@ -17,11 +36,14 @@ v1 파일은 그대로 두었어요. **v1과 v2를 섞어 쓰지 마세요.**
 
 | 경로 | 내용 |
 |---|---|
-| `ZETIN_Robot.mext` | mBlock 확장 **하나** (v2.1.1, 블록 34개). 이것만 깔면 돼요 |
+| `sessions/` | **수업용** 회차별 확장 3개 + 회차별 예제 (v2.2.0) |
+| `ZETIN_Robot.mext` | 블록 전부 들어 있는 확장 하나 (v2.2.0, 36개). 멘토 확인용 |
 | `mblock/` | mBlock 예제 8개 |
 | `ZetinRobot/` | Arduino IDE 라이브러리 (`src/ZetinRobot.h` 하나) + 예제 7개 (06·07은 진단용) |
 | `tools/build_mext.py` | 헤더를 고친 뒤 확장 다시 만들기 |
 | `tools/make_examples.py` | mBlock 예제 다시 만들기 |
+| `tools/build_sessions.py` | 회차별 확장 3개 만들기 (블록 나누기 목록이 여기 있음) |
+| `tools/make_session_examples.py` | 회차별 예제 만들기 |
 | `tools/blocks.json` | 블록 목록 (라벨 → C 코드) |
 
 ## v1과 달라진 점 (시행착오에서 배운 것)
@@ -118,8 +140,9 @@ v1 파일은 그대로 두었어요. **v1과 v2를 섞어 쓰지 마세요.**
 ```powershell
 cd zetin_v2
 $env:PYTHONUTF8=1; python tools/build_mext.py; python tools/make_examples.py
+python tools/build_sessions.py; python tools/make_session_examples.py
 ```
-헤더를 고치면 `ZETIN_ROBOT_VERSION`(헤더)과 `VERSION`(build_mext.py), `EXT_VERSION`(make_examples.py)을 같이 올려 주세요.
+헤더를 고치면 `ZETIN_ROBOT_VERSION`(헤더)과 `VERSION`(build_mext.py), `EXT_VERSION`(make_examples.py), `library.properties`를 같이 올려 주세요. 회차별 확장은 `VERSION`을 따라간다.
 
 ## 확인한 것 / 아직 안 한 것 (12/20)
 

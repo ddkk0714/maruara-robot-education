@@ -32,7 +32,7 @@
 #include <Arduino.h>
 #include <Wire.h>
 
-#define ZETIN_ROBOT_VERSION "2.1.1"
+#define ZETIN_ROBOT_VERSION "2.2.0"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1

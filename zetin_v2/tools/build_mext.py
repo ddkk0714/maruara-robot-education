@@ -27,7 +27,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.1.1'
+VERSION = '2.2.0'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -57,7 +57,7 @@ INVERTS = [('그대로', '0'), ('뒤집기', '1')]
 STARTS = [('손을 초음파 앞에', '0'), ('파란 카드를 컬러 센서에', '1')]
 
 # (opcode, 라벨, 종류, {인자: 정의}, 코드, 섹션)
-SPECS = [
+ALL_SPECS = SPECS = [
     # ---- ⚙ 설정 (멘토용) ----
     ('zr_set_wheels', '⚙ 바퀴 설정: 좌우 [SWAP], 왼쪽 방향 [INVL], 오른쪽 방향 [INVR]', 'command',
      {'SWAP': menu('0', SWAPS), 'INVL': menu('0', INVERTS), 'INVR': menu('0', INVERTS)},
@@ -66,6 +66,8 @@ SPECS = [
      {'L': num(100), 'R': num(100)}, 'zr_setTrim(/*{L}*/, /*{R}*/);', SEC),
     ('zr_set_line', '⚙ 검은 선 기준 숫자 [VAL]', 'command',
      {'VAL': num(90)}, 'zr_setLineThreshold(/*{VAL}*/);', SEC),
+    ('zr_set_line_lr', '⚙ 검은 선 기준 숫자: 왼쪽 [L], 오른쪽 [R]', 'command',
+     {'L': num(90), 'R': num(90)}, 'zr_setLineThresholds(/*{L}*/, /*{R}*/);', SEC),
     ('zr_set_line_speed', '⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %', 'command',
      {'GO': num(30), 'TURN': num(10)}, 'zr_setLineSpeed(/*{GO}*/, /*{TURN}*/);', SEC),
     ('zr_set_ir_range', '⚙ IR 범위: 왼쪽 흰 [WL] 검 [BL], 오른쪽 흰 [WR] 검 [BR]', 'command',
@@ -82,6 +84,8 @@ SPECS = [
      'zr_setDetour(/*{TURN}*/, /*{SIDE}*/, /*{PASS}*/);', SEC),
     ('zr_set_obstacle_speed', '⚙ 장애물 빠르기: 돌 때 [SPIN] %, 갈 때 [GO] %', 'command',
      {'SPIN': num(45), 'GO': num(30)}, 'zr_setObstacleSpeed(/*{SPIN}*/, /*{GO}*/);', SEC),
+    ('zr_set_color', '⚙ 색 판단 기준: 빨강 [R] %, 초록 [G] % (클수록 엄격)', 'command',
+     {'R': num(45), 'G': num(42)}, 'zr_setColorThreshold(1, /*{R}*/); zr_setColorThreshold(2, /*{G}*/);', SEC),
     # ---- 출발 ----
     ('zr_wait_start', '출발 신호 기다리기: [MODE] 대면 [SEC] 초 뒤 출발', 'command',
      {'MODE': menu('0', STARTS), 'SEC': num(3)}, 'zr_waitStart(/*{MODE}*/, /*{SEC}*/);', SEC),
@@ -138,124 +142,135 @@ def dump(x):
     return json.dumps(x, ensure_ascii=False, indent=2)
 
 
-with ZipFile(TEMPLATE) as z:
-    original = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
-runtime = original['index.js'].decode()
-manifest = json.loads(original['manifest.json'])
-backup_ext = json.loads(original['data.bak/ext.json'])
-languages = list(manifest['name'])
+def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCRIPTION,
+          cls=CLASS, opcodes=None, write_blocks_json=True):
+    """opcodes를 주면 그 블록만, 그 순서대로 넣은 확장을 만든다 (회차별 확장용)."""
+    EID, CAT, NAME, COLORS, DESCRIPTION, CLASS, OUT = eid, cat, name, colors, description, cls, out
+    by_op = {s[0]: s for s in ALL_SPECS}
+    SPECS = [by_op[o] for o in opcodes] if opcodes else list(ALL_SPECS)
+    with ZipFile(TEMPLATE) as z:
+        original = {n: z.read(n) for n in z.namelist() if not n.endswith('/')}
+    runtime = original['index.js'].decode()
+    manifest = json.loads(original['manifest.json'])
+    backup_ext = json.loads(original['data.bak/ext.json'])
+    languages = list(manifest['name'])
 
-code = HEADER.read_text(encoding='utf-8').replace('\r\n', '\n')
-if '.cpp' in ''.join(p.name for p in HEADER.parent.iterdir()):
-    raise SystemExit('src 폴더에 .cpp가 있으면 안 된다 (mBlock 중복 링크)')
-sources = [{'filename': 'src/ZetinRobot.h', 'code': code}]
+    code = HEADER.read_text(encoding='utf-8').replace('\r\n', '\n')
+    if '.cpp' in ''.join(p.name for p in HEADER.parent.iterdir()):
+        raise SystemExit('src 폴더에 .cpp가 있으면 안 된다 (mBlock 중복 링크)')
+    sources = [{'filename': 'src/ZetinRobot.h', 'code': code}]
 
-translation = {EID: NAME, 'extensionName': NAME, 'extensionDescription': DESCRIPTION, CAT: NAME}
-blocks, backup_blocks, menus = [], [], {}
-for opcode, label, kind, args, gen, sec in SPECS:
-    arguments, bargs = {}, []
-    builder_label = label
-    for key, (atype, default, items) in args.items():
-        if atype == 'number':
-            arguments[key] = {'type': 'number', 'defaultValue': default}
-            builder_label = builder_label.replace('[' + key + ']', '@[Number](number)')
-            bargs.append({'type': 'number', 'name': key, 'val': str(default)})
-        else:
-            mkey = opcode + '_' + key.upper()
-            arguments[key] = {'type': 'fieldMenu', 'defaultValue': default, 'menu': mkey}
-            menus[mkey] = []
-            for i, (text, value) in enumerate(items):
-                tkey = mkey + '_' + str(i)
-                translation[tkey] = text
-                menus[mkey].append({'text': tkey, 'value': value})
-            builder_label = builder_label.replace('[' + key + ']', '@[Dropdown](fieldMenu)')
-            bargs.append({'type': 'fieldMenu', 'name': key, 'val': default,
-                          'menus': [{'text': t, 'value': v} for t, v in items]})
-    translation[opcode] = label
-    sections = {'include': list(sec['include']), 'declare': sec['declare'], 'setup': sec['setup']}
-    blocks.append({'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
-                   'gap': 12, 'arguments': arguments, 'branchCount': 0,
-                   'codes': {'arduinoc': {'code': gen, 'sections': sections}}})
-    backup_blocks.append({'eid': EID, 'cid': CAT, 'name': builder_label,
-        'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
-        'gap': 12, 'disableOnline': False, 'disableOffline': False,
-        'generatorCode': False, 'blockState': 'complete',
-        'handler': {'onRun': '(args, app, device, block) => {}'},
-        'codes': {'arduinoc': dict(sections, lib='', code=gen, _loop='')},
-        'args': bargs})
-translations = {lang: dict(translation) for lang in languages}
+    translation = {EID: NAME, 'extensionName': NAME, 'extensionDescription': DESCRIPTION, CAT: NAME}
+    blocks, backup_blocks, menus = [], [], {}
+    for opcode, label, kind, args, gen, sec in SPECS:
+        arguments, bargs = {}, []
+        builder_label = label
+        for key, (atype, default, items) in args.items():
+            if atype == 'number':
+                arguments[key] = {'type': 'number', 'defaultValue': default}
+                builder_label = builder_label.replace('[' + key + ']', '@[Number](number)')
+                bargs.append({'type': 'number', 'name': key, 'val': str(default)})
+            else:
+                mkey = opcode + '_' + key.upper()
+                arguments[key] = {'type': 'fieldMenu', 'defaultValue': default, 'menu': mkey}
+                menus[mkey] = []
+                for i, (text, value) in enumerate(items):
+                    tkey = mkey + '_' + str(i)
+                    translation[tkey] = text
+                    menus[mkey].append({'text': tkey, 'value': value})
+                builder_label = builder_label.replace('[' + key + ']', '@[Dropdown](fieldMenu)')
+                bargs.append({'type': 'fieldMenu', 'name': key, 'val': default,
+                              'menus': [{'text': t, 'value': v} for t, v in items]})
+        translation[opcode] = label
+        sections = {'include': list(sec['include']), 'declare': sec['declare'], 'setup': sec['setup']}
+        blocks.append({'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
+                       'gap': 12, 'arguments': arguments, 'branchCount': 0,
+                       'codes': {'arduinoc': {'code': gen, 'sections': sections}}})
+        backup_blocks.append({'eid': EID, 'cid': CAT, 'name': builder_label,
+            'opcode': opcode, 'blockType': kind, 'checkboxInFlyout': False,
+            'gap': 12, 'disableOnline': False, 'disableOffline': False,
+            'generatorCode': False, 'blockState': 'complete',
+            'handler': {'onRun': '(args, app, device, block) => {}'},
+            'codes': {'arduinoc': dict(sections, lib='', code=gen, _loop='')},
+            'args': bargs})
+    translations = {lang: dict(translation) for lang in languages}
 
-category = {'name': CAT, 'colors': COLORS, 'menuIconURI': '', 'blockIcon': None,
-            'blocks': blocks, 'menus': menus}
-category_js = dump(category)
-for opcode, *_ in SPECS:
-    needle = '"opcode": ' + json.dumps(opcode)
-    category_js = category_js.replace(needle, needle + ', "handler": this.funcs.' + opcode)
+    category = {'name': CAT, 'colors': COLORS, 'menuIconURI': '', 'blockIcon': None,
+                'blocks': blocks, 'menus': menus}
+    category_js = dump(category)
+    for opcode, *_ in SPECS:
+        needle = '"opcode": ' + json.dumps(opcode)
+        category_js = category_js.replace(needle, needle + ', "handler": this.funcs.' + opcode)
 
-prefix = runtime[:runtime.index('  const disableBlocks = ')]
-generators = runtime[runtime.index('  const codeSnippets = '):runtime.index('  const extSources = ')]
-events = runtime[runtime.index('  const extFacePanels = '):runtime.index('  class ExtExt9Ccf4Bc7')]
-old_class = runtime[runtime.index('  class ExtExt9Ccf4Bc7'):runtime.index('  var _default = ')]
-constructor = old_class[old_class.index('    constructor()'):old_class.index('    getInfo()')]
-start = constructor.index('      this.funcs = {')
-constructor = constructor[:start] + '''      this.funcs = {};
+    prefix = runtime[:runtime.index('  const disableBlocks = ')]
+    generators = runtime[runtime.index('  const codeSnippets = '):runtime.index('  const extSources = ')]
+    events = runtime[runtime.index('  const extFacePanels = '):runtime.index('  class ExtExt9Ccf4Bc7')]
+    old_class = runtime[runtime.index('  class ExtExt9Ccf4Bc7'):runtime.index('  var _default = ')]
+    constructor = old_class[old_class.index('    constructor()'):old_class.index('    getInfo()')]
+    start = constructor.index('      this.funcs = {')
+    constructor = constructor[:start] + '''      this.funcs = {};
       for (const opcode of OPCODES) {
         this.funcs[opcode] = { onRun: () => undefined };
       }
     }
 
 '''
-constructor = constructor.replace('ext_9ccf4bc7', EID)
-targets = ['arduino_uno', 'arduino_uno_r3']
-info = {'id': EID, 'targets': [{'name': t, 'options': {'upload': {
-    'middlewares': [{'name': 'arduino', 'params': {'sources': '__SOURCES__'}}]}}}
-    for t in targets], 'codeTypes': ['arduinoc'], 'version': VERSION,
-    'platform': ['mblockpc', 'mblockweb'], 'categories': '__CATEGORY__',
-    'generators': '__GENERATORS__', 'translationMap': '__TRANSLATION__',
-    'snippets': '__SNIPPETS__', 'generatorStartBlocks': [], 'feature': ['worker'],
-    'mustLoginBlocks': [], 'disabledOffline': [], 'disabledOnline': []}
-info_js = dump(info)
-for token, value in {'__SOURCES__': 'extSources.arduino', '__CATEGORY__': '[' + category_js + ']',
-                     '__GENERATORS__': 'extGenerators', '__TRANSLATION__': 'extTranslationMap',
-                     '__SNIPPETS__': 'codeSnippets'}.items():
-    info_js = info_js.replace('"' + token + '"', value)
-compiled = prefix + '\n  const OPCODES = ' + dump([s[0] for s in SPECS]) + ';\n'
-compiled += '  const disableBlocks = {debug: OPCODES, upload: []};\n'
-compiled += '  const mustLoginBlocks = [];\n  const extTranslationMap = ' + dump(translations) + ';\n'
-compiled += generators + '\n  const extSources = ' + dump({'arduino': sources}) + ';\n' + events
-compiled += '  class ' + CLASS + ' {\n' + constructor
-compiled += '    getInfo() { return ' + info_js + '; }\n'
-compiled += '    getHandler() { return ExtHandler; }\n  }\n'
-compiled += '  _exports.default = ' + CLASS + ';\n});\n'
+    constructor = constructor.replace('ext_9ccf4bc7', EID)
+    targets = ['arduino_uno', 'arduino_uno_r3']
+    info = {'id': EID, 'targets': [{'name': t, 'options': {'upload': {
+        'middlewares': [{'name': 'arduino', 'params': {'sources': '__SOURCES__'}}]}}}
+        for t in targets], 'codeTypes': ['arduinoc'], 'version': VERSION,
+        'platform': ['mblockpc', 'mblockweb'], 'categories': '__CATEGORY__',
+        'generators': '__GENERATORS__', 'translationMap': '__TRANSLATION__',
+        'snippets': '__SNIPPETS__', 'generatorStartBlocks': [], 'feature': ['worker'],
+        'mustLoginBlocks': [], 'disabledOffline': [], 'disabledOnline': []}
+    info_js = dump(info)
+    for token, value in {'__SOURCES__': 'extSources.arduino', '__CATEGORY__': '[' + category_js + ']',
+                         '__GENERATORS__': 'extGenerators', '__TRANSLATION__': 'extTranslationMap',
+                         '__SNIPPETS__': 'codeSnippets'}.items():
+        info_js = info_js.replace('"' + token + '"', value)
+    compiled = prefix + '\n  const OPCODES = ' + dump([s[0] for s in SPECS]) + ';\n'
+    compiled += '  const disableBlocks = {debug: OPCODES, upload: []};\n'
+    compiled += '  const mustLoginBlocks = [];\n  const extTranslationMap = ' + dump(translations) + ';\n'
+    compiled += generators + '\n  const extSources = ' + dump({'arduino': sources}) + ';\n' + events
+    compiled += '  class ' + CLASS + ' {\n' + constructor
+    compiled += '    getInfo() { return ' + info_js + '; }\n'
+    compiled += '    getHandler() { return ExtHandler; }\n  }\n'
+    compiled += '  _exports.default = ' + CLASS + ';\n});\n'
 
-worker = original['handlerProxy.js'].decode()
-begin = worker.index('const e={BLOCK_')
-end = worker.index(',r={onLoad', begin)
-worker = worker[:begin] + 'const e={' + ','.join(op + ':{onRun:()=>{}}' for op, *_ in SPECS) + '}' + worker[end:]
+    worker = original['handlerProxy.js'].decode()
+    begin = worker.index('const e={BLOCK_')
+    end = worker.index(',r={onLoad', begin)
+    worker = worker[:begin] + 'const e={' + ','.join(op + ':{onRun:()=>{}}' for op, *_ in SPECS) + '}' + worker[end:]
 
-manifest.update(id=EID, name={lang: NAME for lang in languages},
-    description={lang: DESCRIPTION for lang in languages},
-    targets=targets, main=EID + '/index.js', iconURL=EID + '/imgs/default--cover.png',
-    version=VERSION)
-backup_ext.update(identify=EID, name=NAME, version=VERSION, targets=targets)
-backup_ext.pop('id', None)
-backup_ext['generator']['arduinoc']['sources'] = [
-    {'name': s['filename'], 'url': s['filename'], 'fileData': s['code']} for s in sources]
-entries = {'manifest.json': dump(manifest), 'index.js': compiled,
-    'handlerProxy.js': worker, 'data.bak/ext.json': dump(backup_ext),
-    'data.bak/categroy.json': dump([{'identify': CAT, 'name': NAME,
-        'colors': COLORS[0], 'id': CAT, 'eid': EID, 'sort': 999}]),
-    'data.bak/block.json': dump(backup_blocks), 'data.bak/translate.json': '[]',
-    'data.bak/facepanel.json': '[]',
-    'imgs/default--cover.png': original['imgs/default--cover.png']}
-for lang in languages:
-    entries['i18n/' + lang + '.json'] = dump(translation)
-for s in sources:
-    entries[s['filename']] = s['code']
-with ZipFile(OUT, 'w', ZIP_DEFLATED) as z:
-    for name, value in entries.items():
-        z.writestr(name, value.encode() if isinstance(value, str) else value)
-(V2 / 'tools' / 'blocks.json').write_text(dump(
-    [{'opcode': o, 'label': l, 'type': k, 'code': g} for o, l, k, _, g, _ in SPECS]) + '\n',
-    encoding='utf-8')
-print('만듦:', OUT, '블록', len(SPECS), '개, 소스', len(sources), '개')
+    manifest.update(id=EID, name={lang: NAME for lang in languages},
+        description={lang: DESCRIPTION for lang in languages},
+        targets=targets, main=EID + '/index.js', iconURL=EID + '/imgs/default--cover.png',
+        version=VERSION)
+    backup_ext.update(identify=EID, name=NAME, version=VERSION, targets=targets)
+    backup_ext.pop('id', None)
+    backup_ext['generator']['arduinoc']['sources'] = [
+        {'name': s['filename'], 'url': s['filename'], 'fileData': s['code']} for s in sources]
+    entries = {'manifest.json': dump(manifest), 'index.js': compiled,
+        'handlerProxy.js': worker, 'data.bak/ext.json': dump(backup_ext),
+        'data.bak/categroy.json': dump([{'identify': CAT, 'name': NAME,
+            'colors': COLORS[0], 'id': CAT, 'eid': EID, 'sort': 999}]),
+        'data.bak/block.json': dump(backup_blocks), 'data.bak/translate.json': '[]',
+        'data.bak/facepanel.json': '[]',
+        'imgs/default--cover.png': original['imgs/default--cover.png']}
+    for lang in languages:
+        entries['i18n/' + lang + '.json'] = dump(translation)
+    for s in sources:
+        entries[s['filename']] = s['code']
+    with ZipFile(OUT, 'w', ZIP_DEFLATED) as z:
+        for name, value in entries.items():
+            z.writestr(name, value.encode() if isinstance(value, str) else value)
+    if write_blocks_json:
+        (V2 / 'tools' / 'blocks.json').write_text(dump(
+            [{'opcode': o, 'label': l, 'type': k, 'code': g} for o, l, k, _, g, _ in SPECS]) + '\n',
+            encoding='utf-8')
+    print('만듦:', OUT, '블록', len(SPECS), '개, 소스', len(sources), '개')
+
+
+if __name__ == '__main__':
+    build()
