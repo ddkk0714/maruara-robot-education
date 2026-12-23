@@ -35,7 +35,7 @@
 #include <avr/eeprom.h>
 #endif
 
-#define ZETIN_ROBOT_VERSION "2.7.2"
+#define ZETIN_ROBOT_VERSION "2.7.4"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -912,7 +912,8 @@ inline void zr_mentorPrint() {
     ZrConfig& c = zr_cfg();
     Serial.println(zr_hasSaved() ? F("[설정] 저장된 값") : F("[설정] 저장 안 됨 (기본값)"));
     Serial.print(F("직진 ")); Serial.print(c.trimLeft); Serial.print('/'); Serial.print(c.trimRight);
-    Serial.print(F(" | 선 기준 ")); Serial.print(zr_line().th[0]); Serial.print('/'); Serial.print(zr_line().th[1]);
+    // 로봇 화면은 앞에서 본 그림이라 로봇의 오른쪽 센서가 화면 왼쪽에 있다. ⚙ 블록과 같은 순서로 보여 준다.
+    Serial.print(F(" | 선 기준(화면 왼쪽/오른쪽) ")); Serial.print(zr_line().th[1]); Serial.print('/'); Serial.print(zr_line().th[0]);
     Serial.print(F(" | 선 빠르기 ")); Serial.print(c.goSpeed); Serial.print('/'); Serial.print(c.turnSpeed);
     Serial.print(F(" | 팔 ")); Serial.print(c.armHome); Serial.print('/'); Serial.print(c.armSweep);
     Serial.print(F(" | 피해 가기 ")); Serial.print(c.turnSec); Serial.print('/'); Serial.print(c.sideSec);
@@ -1019,8 +1020,8 @@ inline void zr_printSensors() {
   last = millis();
   zr_colorUpdate();
   ZrColor& c = zr_color();
-  Serial.print(F("IR L="));   Serial.print(zr_irValue(ZR_LEFT));
-  Serial.print(F(" R="));     Serial.print(zr_irValue(ZR_RIGHT));
+  Serial.print(F("IR 화면 왼쪽=")); Serial.print(zr_irValue(ZR_RIGHT));  // 로봇의 오른쪽 센서 (앞에서 본 화면)
+  Serial.print(F(" 오른쪽="));    Serial.print(zr_irValue(ZR_LEFT));
   Serial.print(F(" | 거리=")); Serial.print(zr_distance());
   Serial.print(F("cm | 색 R/G/B%="));
   Serial.print(c.pr); Serial.print('/'); Serial.print(c.pg); Serial.print('/'); Serial.print(c.pb);

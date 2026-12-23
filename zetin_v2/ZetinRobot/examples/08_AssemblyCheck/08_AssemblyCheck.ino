@@ -235,10 +235,10 @@ void report(int wl, int bl, int wr, int br) {
   if (bad == 0) Serial.println(F("모두 정상! 이 로봇은 준비 끝."));
   else { Serial.print(F("확인할 곳: ")); Serial.print(bad); Serial.println(F("군데")); }
   if (result[T_IR_L] == 1 && result[T_IR_R] == 1) {
-    Serial.print(F("mBlock \"⚙ 검은 선 기준\"에 넣을 값: 왼쪽 "));
-    Serial.print((wl + bl) / 2);
-    Serial.print(F(", 오른쪽 "));
-    Serial.println((wr + br) / 2);
+    Serial.print(F("mBlock \"⚙ 검은 선 기준\"에 넣을 값: 화면 왼쪽 "));
+    Serial.print((wr + br) / 2);  // 앞에서 본 화면이라 로봇의 오른쪽 센서가 화면 왼쪽
+    Serial.print(F(", 화면 오른쪽 "));
+    Serial.println((wl + bl) / 2);
   }
 }
 

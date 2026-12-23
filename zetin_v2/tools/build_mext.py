@@ -29,7 +29,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.7.3'
+VERSION = '2.7.4'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -168,8 +168,9 @@ EASY_SPECS = [
     ('zm_print', '⚙ 센서 값 보기', 'command', {}, 'zr_mentorPrint();', SEC_SERIAL),
     ('zm_trim', '⚙ 직진 맞추기: 왼쪽 [L] %, 오른쪽 [R] %', 'command',
      {'L': num(100), 'R': num(100)}, 'zr_setTrim(/*{L}*/, /*{R}*/);' + SAVE, SEC),
-    ('zm_line', '⚙ 검은 선 기준: 왼쪽 [L], 오른쪽 [R]', 'command',
-     {'L': num(90), 'R': num(90)}, 'zr_setLineThresholds(/*{L}*/, /*{R}*/);' + SAVE, SEC),
+    # 로봇 화면(앞에서 본 그림)과 같은 순서: 화면 왼쪽 = 로봇의 오른쪽 센서
+    ('zm_line', '⚙ 검은 선 기준: 화면 왼쪽 [R], 화면 오른쪽 [L]', 'command',
+     {'R': num(90), 'L': num(90)}, 'zr_setLineThresholds(/*{L}*/, /*{R}*/);' + SAVE, SEC),
     ('zm_speed', '⚙ 선 따라가기 빠르기: 갈 때 [GO] %, 꺾을 때 [TURN] %', 'command',
      {'GO': num(30), 'TURN': num(10)}, 'zr_setLineSpeed(/*{GO}*/, /*{TURN}*/);' + SAVE, SEC),
     ('zm_arm', '⚙ 팔 각도: 처음 [HOME] 도, 치울 때 [SWEEP] 도', 'command',
