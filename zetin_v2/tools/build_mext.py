@@ -19,6 +19,8 @@ import sys
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
+import board_baud
+
 V2 = Path(__file__).resolve().parents[1]
 TEMPLATE = V2 / 'tools' / 'template_motor.mext'
 HEADER = V2 / 'ZetinRobot' / 'src' / 'ZetinRobot.h'
@@ -27,7 +29,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else V2 / 'ZETIN_Robot.mext'
 EID = 'ext_zetin_robot'
 CAT = 'cate_zetin_robot'
 NAME = 'ZETIN 로봇'
-VERSION = '2.7.2'
+VERSION = '2.7.3'
 COLORS = ['#2E9E6A', '#278A5C', '#1F7550']
 DESCRIPTION = '마루아라 ZETIN 로봇 블록 (모터·센서·팔·선 따라가기·신호등·장애물, 업로드 모드)'
 CLASS = 'ZetinRobotExtension'
@@ -265,6 +267,7 @@ def build(out=OUT, eid=EID, cat=CAT, name=NAME, colors=COLORS, description=DESCR
     if handler:
         events = handler + '\n'
         constructor = constructor[:constructor.index("      const handlerProxyUrl")] + constructor[constructor.index('      this.funcs = {}'):]
+    events += board_baud.JS
     targets = ['arduino_uno', 'arduino_uno_r3']
     info = {'id': EID, 'targets': [{'name': t, 'options': {'upload': {
         'middlewares': [{'name': 'arduino', 'params': {'sources': '__SOURCES__'}}]}}}

@@ -73,6 +73,7 @@
 - [장비 목록](docs/hardware.md)
 - [모터·센서·서보 핀맵](docs/pinmap.md)
 - [교육용 블록 구성과 구현 현황](docs/block-plan.md)
+- [우노 업로드 실패 해결: 통신 속도 문제](docs/upload-speed.md)
 - [센서 라이브러리·블록 검증 기록](docs/sensors.md)
 - [3회차 장애물 미션: 블록·CAD 치수·테스트 시나리오](docs/obstacle.md)
 - [서보 설치·사용·검증 안내](docs/servo.md)
