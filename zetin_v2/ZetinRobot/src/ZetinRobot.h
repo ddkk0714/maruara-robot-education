@@ -35,7 +35,7 @@
 #include <avr/eeprom.h>
 #endif
 
-#define ZETIN_ROBOT_VERSION "2.7.4"
+#define ZETIN_ROBOT_VERSION "2.7.5"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -866,10 +866,12 @@ inline void zr_waitStart(int mode, float delaySec) {
 
 // ======================= 쉬운 블록 (학생용, 수업 확장) =======================
 // 로봇 [앞으로/뒤로/왼쪽으로/오른쪽으로] 가기, 빠르기 (%)
-// 왼쪽·오른쪽은 안쪽 바퀴를 1/3 빠르기로 돌려서 꺾는다.
+// 왼쪽·오른쪽은 안쪽 바퀴를 느리게 돌려서 꺾는다. 비율은 ⚙ 선 따라가기 빠르기의 꺾을 때/갈 때 (기본 10/30 = 1/3).
+// 꺾을 때가 갈 때보다 크거나 같으면 두 바퀴가 같은 빠르기가 된다(꺾이지 않는다). 갈 때가 0이면 1/3을 쓴다.
 inline void zr_easyGo(int dir, int pct) {
   pct = zr_clamp(pct, 0, 100);
-  int in = pct / 3;
+  int go = zr_cfg().goSpeed, turn = zr_cfg().turnSpeed;
+  int in = go > 0 ? zr_clamp((int)((long)pct * turn / go), 0, pct) : pct / 3;
   switch (dir) {
     case 1:  zr_wheels(-pct, -pct); break;
     case 2:  zr_wheels(in, pct);    break;
