@@ -35,7 +35,7 @@
 #include <avr/eeprom.h>
 #endif
 
-#define ZETIN_ROBOT_VERSION "2.7.5"
+#define ZETIN_ROBOT_VERSION "2.7.6"
 
 // ======================= 핀 =======================
 #ifndef ZR_PIN_A_IN1
@@ -643,6 +643,11 @@ inline void zr_begin() {
   static bool done = false;
   if (done) return;
   done = true;
+  // Hold D9 low until the first servo command enables Timer1 PWM.
+  if (!zr_servoOn()) {
+    digitalWrite(9, LOW);
+    pinMode(9, OUTPUT);
+  }
   pinMode(ZR_PIN_STBY, OUTPUT);
   digitalWrite(ZR_PIN_STBY, LOW);
   pinMode(ZR_PIN_A_IN1, OUTPUT); pinMode(ZR_PIN_A_IN2, OUTPUT); pinMode(ZR_PIN_A_PWM, OUTPUT);
