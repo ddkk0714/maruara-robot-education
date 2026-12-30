@@ -34,7 +34,7 @@ void setup() {
   Serial.println();
   Serial.print(F("### BOOT  t=")); Serial.print(millis());
   Serial.print(F("ms  Vcc=")); Serial.print(readVccMv()); Serial.println(F("mV"));
-  zr_setArm(90, 170);
+  zr_setArm(90, 0);
 
 #if 0  // 1·2단계는 건너뜀 (주행 테스트만)
   Serial.println(F("[1] 로봇 세우고 앞 15cm에 물건. 손을 초음파 5cm 안에 대면 시작"));
@@ -54,7 +54,7 @@ void setup() {
   Serial.println(F("[2] 팔만 3번 (바퀴 정지)"));
   for (int k = 0; k < 3; k++) {
     long minMv = 99999;
-    armMoveLogged(170, minMv); armMoveLogged(90, minMv);
+    armMoveLogged(0, minMv); armMoveLogged(90, minMv);
     Serial.print(F("[2] ")); Serial.print(k + 1); Serial.print(F("번째 팔 동작 중 5V 최저="));
     Serial.print(minMv); Serial.println(F("mV"));
   }
@@ -89,7 +89,7 @@ void loop() {
   delay(400);
   int after = zr_distanceRaw();
   long armMin = 99999;
-  if (hit) { delay(100); armMoveLogged(170, armMin); armMoveLogged(90, armMin); }
+  if (hit) { delay(100); armMoveLogged(0, armMin); armMoveLogged(90, armMin); }
   Serial.print(F("[3] 결과 ")); Serial.print(hit ? F("감지O ") : F("감지X(6초) "));
   Serial.print(F("감지시각=")); Serial.print(tHit);
   Serial.print(F("ms 멈춘뒤거리=")); Serial.print(after);

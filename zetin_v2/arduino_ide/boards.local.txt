@@ -1,0 +1,9 @@
+# Arduino IDE upload speed for Arduino Uno (115200 -> 118500)
+#
+# 우노의 실제 통신 속도(117647)에 가까운 값이라 업로드가 실패하던 보드와 보통 보드에 함께 쓴다.
+# 넣는 위치 (탐색기 주소창에 붙여 넣기):
+#   %LOCALAPPDATA%\Arduino15\packages\arduino\hardware\avr
+#   그 안의 버전 폴더(예: 1.8.8)에 이 파일을 넣고 Arduino IDE를 껐다 켠다.
+# Arduino AVR Boards를 업데이트하면 새 버전 폴더에 다시 넣는다.
+# 되돌리려면 이 파일을 지운다.
+uno.upload.speed=118500

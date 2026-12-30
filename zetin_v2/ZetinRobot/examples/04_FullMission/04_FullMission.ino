@@ -11,7 +11,7 @@ void setup() {
   zr_setTrim(100, 100);         // 직진 맞추기
   zr_setLineThreshold(90);      // 03_IRCalibrate로 찾은 값
   zr_setLineSpeed(30, 10);
-  zr_setArm(90, 170);
+  zr_setArm(90, 0);
   zr_waitStart(ZR_START_HAND, 3);
 }
 
